@@ -1,0 +1,67 @@
+---
+- name: Block Debian QLC+ 4.x packages
+  ansible.builtin.copy:
+    dest: /etc/apt/preferences.d/qlcplus-debian-block
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      Package: qlcplus qlcplus-data
+      Pin: release *
+      Pin-Priority: -1
+
+- name: Remove Debian QLC+ packages if installed
+  ansible.builtin.apt:
+    name:
+      - qlcplus
+      - qlcplus-data
+    state: absent
+    purge: true
+
+- name: Ensure QLC+ cache directory exists
+  ansible.builtin.file:
+    path: "{{ qlcplus_cache_dir }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: qlcplus_install_method in ["download", "copy"]
+
+- name: Set QLC+ deb path
+  ansible.builtin.set_fact:
+    qlcplus_deb_path: "{{ qlcplus_cache_dir }}/{{ qlcplus_deb_filename }}"
+  when: qlcplus_install_method in ["download", "copy"]
+
+- name: Install QLC+ apt prerequisites
+  ansible.builtin.include_tasks: install_prerequisites.yml
+  when: qlcplus_install_method in ["download", "copy", "obs", "edogawa_obs"]
+
+- name: Install QLC+ from deb package
+  ansible.builtin.include_tasks: install_deb.yml
+  when: qlcplus_install_method in ["download", "copy"]
+
+- name: Install QLC+ from OBS apt repository
+  ansible.builtin.include_tasks: install_obs.yml
+  when: qlcplus_install_method in ["obs", "edogawa_obs"]
+
+- name: Hold QLC+ packages
+  ansible.builtin.dpkg_selections:
+    name: "{{ item }}"
+    selection: hold
+  loop: "{{ qlcplus_apt_hold_packages }}"
+  when: qlcplus_apt_hold_packages | length > 0
+
+- name: Install custom RGB matrix scripts
+  ansible.builtin.include_tasks: install_rgbscripts.yml
+
+- name: Install custom fixture definitions
+  ansible.builtin.include_tasks: install_fixtures.yml
+
+- name: Install QLC+ workspace
+  ansible.builtin.include_tasks: install_workspace.yml
+
+- name: Configure QLC+ systemd service
+  ansible.builtin.include_tasks: install_systemd.yml
+  when:
+    - qlcplus_manage_service | bool
+    - stagebox_qlcplus_service_name | length > 0

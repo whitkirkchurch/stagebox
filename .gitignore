@@ -1,0 +1,24 @@
+inventory/hosts.yml
+inventory/group_vars/stagebox/vault.yml
+*.retry
+.ansible/
+.deployment-backups/
+.venv/
+__pycache__/
+
+# Local JavaScript dependencies and acceptance reports.
+**/node_modules/
+tests/acceptance/results.json
+build/dashboard-screenshots/
+
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/accessibility/
+
+# Local deployment configuration
+inventory/infrastructure-map.yml
+inventory/group_vars/**/*.yml
+inventory/host_vars/
+inventory/secrets/
+files/qlcplus/wcc.qxw

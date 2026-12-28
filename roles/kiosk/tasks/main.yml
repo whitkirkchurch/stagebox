@@ -1,0 +1,420 @@
+---
+- name: Check whether lightdm is installed
+  ansible.builtin.stat:
+    path: /usr/sbin/lightdm
+  register: kiosk_lightdm_binary
+
+- name: Install lightdm for graphical autologin
+  ansible.builtin.apt:
+    name: lightdm
+    state: present
+  when: not kiosk_lightdm_binary.stat.exists
+
+- name: Ensure lightdm configuration directories exist
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - /etc/lightdm
+    - /etc/lightdm/lightdm.conf.d
+
+- name: Configure lightdm autologin
+  ansible.builtin.template:
+    src: 50-stagebox-autologin.conf.j2
+    dest: /etc/lightdm/lightdm.conf.d/50-stagebox-autologin.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Ensure stagebox etc directory exists
+  ansible.builtin.file:
+    path: /usr/local/etc/stagebox
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy declarative screen stack manifest
+  ansible.builtin.template:
+    src: stagebox-screen-stack.conf.j2
+    dest: /usr/local/etc/stagebox/screen-stack.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Deploy screen mode apply script
+  ansible.builtin.template:
+    src: stagebox-screen-apply.sh.j2
+    dest: "{{ stagebox_screen_apply_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart stagebox kiosk
+
+- name: Deploy show stack health checks
+  ansible.builtin.template:
+    src: stagebox-stack-health.sh.j2
+    dest: "{{ stagebox_stack_health_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install Gtk boot guard dependencies
+  ansible.builtin.apt:
+    name:
+      - python3-gi
+      - gir1.2-gtk-3.0
+      - fontconfig
+    state: present
+  when: kiosk_boot_guard | bool
+
+- name: Install vendored Lato for the boot guard
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../src/stagebox/static/fonts/"
+    dest: /usr/local/share/fonts/stagebox/
+    owner: root
+    group: root
+    mode: "0644"
+    directory_mode: "0755"
+  register: kiosk_lato_fonts
+  when: kiosk_boot_guard | bool
+  notify: Restart stagebox boot guard
+
+- name: Refresh font cache after installing Lato
+  ansible.builtin.command: fc-cache /usr/local/share/fonts/stagebox
+  when:
+    - kiosk_boot_guard | bool
+    - kiosk_lato_fonts is changed
+  changed_when: true
+
+- name: Deploy boot guard on-screen messages config
+  ansible.builtin.template:
+    src: stagebox-boot-guard-messages.conf.j2
+    dest: /usr/local/etc/stagebox/boot-guard-messages.conf
+    owner: root
+    group: root
+    mode: "0644"
+  when: kiosk_boot_guard | bool
+  notify: Restart stagebox boot guard
+
+- name: Deploy boot guard Python helper
+  ansible.builtin.copy:
+    src: stagebox-boot-guard.py
+    dest: /usr/local/bin/stagebox-boot-guard.py
+    owner: root
+    group: root
+    mode: "0755"
+  when: kiosk_boot_guard | bool
+  notify: Restart stagebox boot guard
+
+- name: Deploy boot guard shell helper
+  ansible.builtin.template:
+    src: stagebox-boot-guard.sh.j2
+    dest: /usr/local/bin/stagebox-boot-guard.sh
+    owner: root
+    group: root
+    mode: "0755"
+  when: kiosk_boot_guard | bool
+  notify: Restart stagebox boot guard
+
+- name: Deploy boot guard user service
+  ansible.builtin.template:
+    src: stagebox-boot-guard.service.j2
+    dest: "{{ stagebox_user_unit_dir }}/stagebox-boot-guard.service"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  when: kiosk_boot_guard | bool
+  notify: Restart stagebox boot guard
+
+- name: Enable boot guard user unit
+  ansible.builtin.systemd:
+    name: stagebox-boot-guard.service
+    enabled: true
+    daemon_reload: true
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  when: kiosk_boot_guard | bool
+
+- name: Deploy kiosk health watch script
+  ansible.builtin.template:
+    src: stagebox-kiosk-watch.sh.j2
+    dest: /usr/local/bin/stagebox-kiosk-watch.sh
+    owner: root
+    group: root
+    mode: "0755"
+  when: kiosk_boot_guard | bool
+  notify: Restart stagebox kiosk watch
+
+- name: Deploy kiosk health watch user service
+  ansible.builtin.template:
+    src: stagebox-kiosk-watch.service.j2
+    dest: "{{ stagebox_user_unit_dir }}/stagebox-kiosk-watch.service"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  when: kiosk_boot_guard | bool
+  notify: Restart stagebox kiosk watch
+
+- name: Enable kiosk health watch user unit
+  ansible.builtin.systemd:
+    name: stagebox-kiosk-watch.service
+    enabled: true
+    state: started
+    daemon_reload: true
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  when: kiosk_boot_guard | bool
+
+- name: Check boot guard user unit files when disabling feature
+  ansible.builtin.stat:
+    path: "{{ stagebox_user_unit_dir }}/{{ item }}"
+  loop:
+    - stagebox-boot-guard.service
+    - stagebox-kiosk-watch.service
+  register: kiosk_guard_unit_files
+  when: not (kiosk_boot_guard | bool)
+
+- name: Stop and disable boot guard user units when feature is off
+  ansible.builtin.systemd:
+    name: "{{ item.item }}"
+    enabled: false
+    state: stopped
+    daemon_reload: true
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  loop: "{{ kiosk_guard_unit_files.results | default([]) }}"
+  when:
+    - not (kiosk_boot_guard | bool)
+    - item.stat.exists | default(false)
+
+- name: Remove boot guard user unit files when feature is off
+  ansible.builtin.file:
+    path: "{{ stagebox_user_unit_dir }}/{{ item }}"
+    state: absent
+  loop:
+    - stagebox-boot-guard.service
+    - stagebox-kiosk-watch.service
+  when: not (kiosk_boot_guard | bool)
+  notify: Reload kiosk user systemd
+
+- name: Deploy window stacking helper
+  ansible.builtin.template:
+    src: stagebox-window-stack.sh.j2
+    dest: /usr/local/bin/stagebox-window-stack.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify:
+    - Restart stagebox window stack
+    - Restack dashboard above QLC+
+
+- name: Deploy window stacking user service
+  ansible.builtin.template:
+    src: stagebox-window-stack.service.j2
+    dest: "{{ stagebox_user_unit_dir }}/stagebox-window-stack.service"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  notify: Restart stagebox window stack
+
+- name: Enable window stacking user unit (started with kiosk)
+  ansible.builtin.systemd:
+    name: stagebox-window-stack.service
+    enabled: true
+    daemon_reload: true
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+
+- name: Ensure labwc config directory exists
+  ansible.builtin.file:
+    path: "/home/{{ stagebox_kiosk_user }}/.config/labwc"
+    state: directory
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0755"
+  when: kiosk_labwc_window_rules | bool
+
+- name: Check for system labwc rc.xml
+  ansible.builtin.stat:
+    path: /etc/xdg/labwc/rc.xml
+  register: kiosk_labwc_system_rc
+  when: kiosk_labwc_window_rules | bool
+
+- name: Stat kiosk user labwc rc.xml
+  ansible.builtin.stat:
+    path: "/home/{{ stagebox_kiosk_user }}/.config/labwc/rc.xml"
+  register: kiosk_user_labwc_rc
+  when: kiosk_labwc_window_rules | bool
+
+- name: Seed labwc rc.xml from system default
+  ansible.builtin.copy:
+    src: /etc/xdg/labwc/rc.xml
+    dest: "/home/{{ stagebox_kiosk_user }}/.config/labwc/rc.xml"
+    remote_src: true
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+    force: "{{ (kiosk_user_labwc_rc.stat.size | default(0) | int) < 2048 }}"
+  when:
+    - kiosk_labwc_window_rules | bool
+    - kiosk_labwc_system_rc.stat.exists | default(false)
+
+- name: Seed minimal labwc rc.xml when no system default
+  ansible.builtin.copy:
+    dest: "/home/{{ stagebox_kiosk_user }}/.config/labwc/rc.xml"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+    force: false
+    content: |
+      <?xml version="1.0"?>
+      <labwc_config>
+      </labwc_config>
+  when:
+    - kiosk_labwc_window_rules | bool
+    - not (kiosk_labwc_system_rc.stat.exists | default(false))
+
+- name: Merge stagebox rules into labwc rc.xml windowRules
+  ansible.builtin.blockinfile:
+    path: "/home/{{ stagebox_kiosk_user }}/.config/labwc/rc.xml"
+    marker: "<!-- {mark} ANSIBLE STAGEBOX -->"
+    block: "{{ lookup('template', 'labwc-stagebox-window-rules.xml.j2') }}"
+    insertbefore: "^  </windowRules>"
+  notify: Reload labwc configuration
+  when: kiosk_labwc_window_rules | bool
+
+- name: Deploy labwc early session helper
+  ansible.builtin.template:
+    src: stagebox-labwc-early-autostart.sh.j2
+    dest: /usr/local/bin/stagebox-labwc-early-autostart.sh
+    owner: root
+    group: root
+    mode: "0755"
+  when:
+    - kiosk_boot_guard | bool
+    - kiosk_labwc_early_autostart | bool
+
+- name: Prepend stagebox to system labwc autostart
+  ansible.builtin.blockinfile:
+    path: /etc/xdg/labwc/autostart
+    marker: "# {mark} ANSIBLE STAGEBOX EARLY"
+    insertbefore: BOF
+    block: /usr/local/bin/stagebox-labwc-early-autostart.sh
+    create: false
+  when:
+    - kiosk_boot_guard | bool
+    - kiosk_labwc_early_autostart | bool
+
+- name: Remove stagebox from system labwc autostart when disabled
+  ansible.builtin.blockinfile:
+    path: /etc/xdg/labwc/autostart
+    marker: "# {mark} ANSIBLE STAGEBOX EARLY"
+    state: absent
+  when: not (kiosk_boot_guard | bool and kiosk_labwc_early_autostart | bool)
+
+- name: Ensure kiosk XDG autostart directory exists
+  ansible.builtin.file:
+    path: "/home/{{ stagebox_kiosk_user }}/.config/autostart"
+    state: directory
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0755"
+  when: kiosk_boot_guard | bool
+
+- name: Deploy boot guard XDG autostart (early in labwc session)
+  ansible.builtin.template:
+    src: stagebox-boot-guard-autostart.desktop.j2
+    dest: "/home/{{ stagebox_kiosk_user }}/.config/autostart/00-stagebox-boot-guard.desktop"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  when: kiosk_boot_guard | bool
+  notify: Restart stagebox boot guard
+
+- name: Ensure Chromium kiosk profile directory exists
+  ansible.builtin.file:
+    path: "{{ kiosk_chromium_user_data_dir }}/Default"
+    state: directory
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0700"
+
+- name: Seed Chromium kiosk profile preferences
+  ansible.builtin.template:
+    src: stagebox-chromium-kiosk-preferences.json.j2
+    dest: "{{ kiosk_chromium_user_data_dir }}/Default/Preferences"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0600"
+    force: false
+
+- name: Deploy Chromium kiosk launcher
+  ansible.builtin.template:
+    src: stagebox-chromium-kiosk.sh.j2
+    dest: /usr/local/bin/stagebox-chromium-kiosk.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart stagebox kiosk
+
+- name: Deploy wmctrl fullscreen helper for Chromium on labwc
+  ansible.builtin.template:
+    src: stagebox-kiosk-wmctrl-fullscreen.sh.j2
+    dest: /usr/local/bin/stagebox-kiosk-wmctrl-fullscreen.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy Chromium kiosk user service
+  ansible.builtin.template:
+    src: stagebox-kiosk.service.j2
+    dest: "{{ stagebox_user_unit_dir }}/stagebox-kiosk.service"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  notify: Restart stagebox kiosk
+
+- name: Enable Chromium kiosk for kiosk user
+  ansible.builtin.systemd:
+    name: stagebox-kiosk.service
+    enabled: true
+    state: started
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+
+- name: Install stagebox-mode helper script
+  ansible.builtin.template:
+    src: stagebox-mode.sh.j2
+    dest: /usr/local/bin/stagebox-mode
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Wait for Stagebox dashboard URL
+  ansible.builtin.uri:
+    url: "{{ stagebox_kiosk_url }}"
+    status_code: 200
+  register: kiosk_app_http_check
+  until: kiosk_app_http_check is succeeded
+  retries: 30
+  delay: 2
+  changed_when: false

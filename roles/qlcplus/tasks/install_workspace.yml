@@ -1,0 +1,16 @@
+---
+# The workspace is optional: with_fileglob yields nothing when it is absent.
+# backup keeps a timestamped copy of a differing Pi-side workspace next to it, so
+# programming that was not yet proposed back into the repo is not lost.
+- name: Install QLC+ workspace
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ qlcplus_workspace_path }}"
+    owner: "{{ stagebox_qlc_service_user }}"
+    group: "{{ stagebox_qlc_service_user }}"
+    mode: "0664"
+    backup: true
+  with_fileglob:
+    - "{{ qlcplus_source_dir }}/wcc.qxw"
+  when: qlcplus_workspace_path | length > 0
+  notify: Restart qlcplus

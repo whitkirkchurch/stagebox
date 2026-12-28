@@ -1,0 +1,1244 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE Workspace>
+<Workspace CurrentWindow="FunctionManager" xmlns="http://www.qlcplus.org/Workspace">
+ <Creator>
+  <Name>QLC+</Name>
+  <Version>5.2.2</Version>
+  <Author>Stagebox demo</Author>
+ </Creator>
+ <Engine>
+  <Fixture>
+   <Manufacturer>Stagebox</Manufacturer>
+   <Model>Demo RGB</Model>
+   <Mode>RGB dimmer</Mode>
+   <ID>1</ID>
+   <Name>Demo RGB 1</Name>
+   <Universe>0</Universe>
+   <Address>0</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stagebox</Manufacturer>
+   <Model>Demo RGB</Model>
+   <Mode>RGB dimmer</Mode>
+   <ID>9</ID>
+   <Name>Demo RGB 2</Name>
+   <Universe>0</Universe>
+   <Address>4</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stagebox</Manufacturer>
+   <Model>Demo RGB</Model>
+   <Mode>RGB dimmer</Mode>
+   <ID>2</ID>
+   <Name>Demo RGB 3</Name>
+   <Universe>0</Universe>
+   <Address>8</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stagebox</Manufacturer>
+   <Model>Demo RGB</Model>
+   <Mode>RGB dimmer</Mode>
+   <ID>3</ID>
+   <Name>Demo RGB 4</Name>
+   <Universe>0</Universe>
+   <Address>12</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stagebox</Manufacturer>
+   <Model>Demo RGB</Model>
+   <Mode>RGB dimmer</Mode>
+   <ID>4</ID>
+   <Name>Demo RGB 5</Name>
+   <Universe>0</Universe>
+   <Address>16</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stagebox</Manufacturer>
+   <Model>Demo RGB</Model>
+   <Mode>RGB dimmer</Mode>
+   <ID>5</ID>
+   <Name>Demo RGB 6</Name>
+   <Universe>0</Universe>
+   <Address>20</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stagebox</Manufacturer>
+   <Model>Demo RGB</Model>
+   <Mode>RGB dimmer</Mode>
+   <ID>6</ID>
+   <Name>Demo RGB 7</Name>
+   <Universe>0</Universe>
+   <Address>24</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <Fixture>
+   <Manufacturer>Stagebox</Manufacturer>
+   <Model>Demo RGB</Model>
+   <Mode>RGB dimmer</Mode>
+   <ID>7</ID>
+   <Name>Demo RGB 8</Name>
+   <Universe>0</Universe>
+   <Address>28</Address>
+   <Channels>4</Channels>
+  </Fixture>
+  <FixtureGroup ID="0">
+   <Name>Hall uplights</Name>
+   <Size X="3" Y="2" />
+   <Head Fixture="2" X="0" Y="0">0</Head>
+   <Head Fixture="3" X="1" Y="0">0</Head>
+   <Head Fixture="4" X="2" Y="0">0</Head>
+   <Head Fixture="5" X="0" Y="1">0</Head>
+   <Head Fixture="6" X="1" Y="1">0</Head>
+   <Head Fixture="7" X="2" Y="1">0</Head>
+  </FixtureGroup>
+  <FixtureGroup ID="1">
+   <Name>Stage uplights</Name>
+   <Size X="2" Y="1" />
+   <Head Fixture="1" X="0" Y="0">0</Head>
+   <Head Fixture="9" X="1" Y="0">0</Head>
+  </FixtureGroup>
+  <Function ID="0" Type="Scene" Name="Stagebox stage brightness full">
+   <Speed FadeIn="500" FadeOut="750" Duration="0" />
+   <FixtureVal ID="1">0,255</FixtureVal>
+   <FixtureVal ID="9">0,255</FixtureVal>
+  </Function>
+  <Function ID="1" Type="Scene" Name="Stagebox hall brightness full">
+   <Speed FadeIn="500" FadeOut="750" Duration="0" />
+   <FixtureVal ID="2">0,255</FixtureVal>
+   <FixtureVal ID="3">0,255</FixtureVal>
+   <FixtureVal ID="4">0,255</FixtureVal>
+   <FixtureVal ID="5">0,255</FixtureVal>
+   <FixtureVal ID="6">0,255</FixtureVal>
+   <FixtureVal ID="7">0,255</FixtureVal>
+  </Function>
+  <Function ID="2" Type="Scene" Name="Stagebox stage brightness half">
+   <Speed FadeIn="500" FadeOut="750" Duration="0" />
+   <FixtureVal ID="1">0,127</FixtureVal>
+   <FixtureVal ID="9">0,127</FixtureVal>
+  </Function>
+  <Function ID="7" Type="Scene" Name="Stagebox hall colour white">
+   <Speed FadeIn="0" FadeOut="0" Duration="0" />
+   <FixtureVal ID="2">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="3">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="4">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="5">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="6">1,255,2,255,3,255</FixtureVal>
+   <FixtureVal ID="7">1,255,2,255,3,255</FixtureVal>
+  </Function>
+  <Function ID="8" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence together fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="9" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence together fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="10" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence together snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="11" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence together snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="12" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence mixed fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="13" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence mixed fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="14" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence mixed snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="15" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence mixed snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="16" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random together fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="17" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random together fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="18" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random together snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="19" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random together snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="20" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random mixed fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="21" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random mixed fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="22" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random mixed snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="23" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random mixed snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="On" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="On" />
+   <Property Name="enableMagenta" Value="On" />
+   <Property Name="enableOrange" Value="On" />
+   <Property Name="enablePink" Value="On" />
+   <Property Name="enablePurple" Value="On" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="On" />
+   <Property Name="enableYellow" Value="On" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="24" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence together fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="25" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence together fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="26" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence together snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="27" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence together snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="28" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence mixed fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="29" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence mixed fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="30" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence mixed snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="31" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence mixed snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="32" Type="RGBMatrix" Name="Stagebox hall mixer rgb random together fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="33" Type="RGBMatrix" Name="Stagebox hall mixer rgb random together fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="34" Type="RGBMatrix" Name="Stagebox hall mixer rgb random together snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="35" Type="RGBMatrix" Name="Stagebox hall mixer rgb random together snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="36" Type="RGBMatrix" Name="Stagebox hall mixer rgb random mixed fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="37" Type="RGBMatrix" Name="Stagebox hall mixer rgb random mixed fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="38" Type="RGBMatrix" Name="Stagebox hall mixer rgb random mixed snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="39" Type="RGBMatrix" Name="Stagebox hall mixer rgb random mixed snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="On" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="Off" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="40" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence together fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="41" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence together fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="42" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence together snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="43" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence together snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="44" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence mixed fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="45" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence mixed fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="46" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence mixed snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="47" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence mixed snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Sequence" />
+  </Function>
+  <Function ID="48" Type="RGBMatrix" Name="Stagebox hall mixer spooky random together fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="49" Type="RGBMatrix" Name="Stagebox hall mixer spooky random together fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="50" Type="RGBMatrix" Name="Stagebox hall mixer spooky random together snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="51" Type="RGBMatrix" Name="Stagebox hall mixer spooky random together snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Together" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="52" Type="RGBMatrix" Name="Stagebox hall mixer spooky random mixed fade slow">
+   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="53" Type="RGBMatrix" Name="Stagebox hall mixer spooky random mixed fade fast">
+   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="54" Type="RGBMatrix" Name="Stagebox hall mixer spooky random mixed snap slow">
+   <Speed FadeIn="0" FadeOut="0" Duration="1500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="55" Type="RGBMatrix" Name="Stagebox hall mixer spooky random mixed snap fast">
+   <Speed FadeIn="0" FadeOut="0" Duration="500" />
+   <Direction>Forward</Direction>
+   <RunOrder>Loop</RunOrder>
+   <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
+   <Color Index="0">4294901760</Color>
+   <ControlMode>RGB</ControlMode>
+   <FixtureGroup>0</FixtureGroup>
+   <Property Name="enableBlue" Value="Off" />
+   <Property Name="enableCyan" Value="Off" />
+   <Property Name="enableGreen" Value="On" />
+   <Property Name="enableLime" Value="Off" />
+   <Property Name="enableMagenta" Value="Off" />
+   <Property Name="enableOrange" Value="Off" />
+   <Property Name="enablePink" Value="Off" />
+   <Property Name="enablePurple" Value="Off" />
+   <Property Name="enableRed" Value="On" />
+   <Property Name="enableWarmWhite" Value="On" />
+   <Property Name="enableWhite" Value="Off" />
+   <Property Name="enableYellow" Value="Off" />
+   <Property Name="layout" Value="Mixed" />
+   <Property Name="order" Value="Random" />
+  </Function>
+  <Function ID="56" Type="Scene" Name="Stagebox stage colour white">
+   <Speed FadeIn="0" FadeOut="0" Duration="0" />
+   <FixtureVal ID="1">1,255,2,214,3,153</FixtureVal>
+   <FixtureVal ID="9">1,255,2,214,3,153</FixtureVal>
+  </Function>
+ </Engine>
+</Workspace>

@@ -1,0 +1,8 @@
+# Only loopback and the reserved LAN interface; no wildcard/public listener.
+listener {{ stagebox_mqtt_port }} 127.0.0.1
+{% if (groups['shelly'] | default([]) | union(groups['tasmota'] | default([]))) | length > 0 %}
+listener {{ stagebox_mqtt_port }} {{ stagebox_mqtt_lan_address }}
+{% endif %}
+allow_anonymous false
+password_file /etc/mosquitto/stagebox.passwd
+acl_file /etc/mosquitto/stagebox.acl

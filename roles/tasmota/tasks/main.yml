@@ -1,0 +1,282 @@
+---
+- name: Validate provisioning inputs before any HTTP request
+  ansible.builtin.import_tasks: validate.yml
+
+- name: Provision and verify without exposing HTTP credentials or command results
+  no_log: true
+  block:
+    - name: Initialise private provisioning state
+      ansible.builtin.set_fact:
+        tasmota_address: "{{ tasmota_http_host or ansible_host }}"
+        tasmota_auth: "{{ tasmota_http_password }}"
+        tasmota_pending: []
+        tasmota_template:
+          NAME: IoTorero RGBCW Bulb
+          ARCH: ESP32C3
+          GPIO:
+            [
+              0,
+              0,
+              0,
+              416,
+              417,
+              418,
+              419,
+              420,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+              0,
+            ]
+          FLAG: 0
+          BASE: 1
+
+    - name: Check firmware before writes
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Status 2
+        tasmota_query: true
+
+    - name: Require Tasmota 16 ESP32C3 firmware
+      ansible.builtin.assert:
+        that:
+          - tasmota_http.json.StatusFWR.Version is match('^16\.')
+          - tasmota_http.json.StatusFWR.Hardware is search('(?i)ESP32.?C3')
+        quiet: true
+
+    - name: Check whether admin HTTP requires credentials
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Status 2
+        tasmota_query: true
+        tasmota_probe_unauthenticated: true
+
+    - name: Record whether admin HTTP accepted an unauthenticated request
+      ansible.builtin.set_fact:
+        tasmota_admin_unprotected: "{{ tasmota_http.status == 200 }}"
+
+    - name: Read stored GPIO template
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Template
+        tasmota_query: true
+
+    # Firmware can omit ARCH from the returned template; the hardware guard checks it independently.
+    - name: Compare verified GPIO template
+      ansible.builtin.set_fact:
+        tasmota_template_changed: >-
+          {{ tasmota_http.json.NAME | default('') != tasmota_template.NAME or
+          tasmota_http.json.GPIO | default([]) != tasmota_template.GPIO or
+          tasmota_http.json.FLAG | default(-1) != tasmota_template.FLAG or
+          tasmota_http.json.BASE | default(-1) != tasmota_template.BASE }}
+
+    - name: Read active module
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Module
+        tasmota_query: true
+
+    - name: Determine whether module activation is needed
+      ansible.builtin.set_fact:
+        tasmota_activate: "{{ tasmota_template_changed or '0' not in tasmota_http.json.Module }}"
+
+    - name: Set safe power-on default before activating hardware
+      ansible.builtin.include_tasks: setting.yml
+      vars:
+        tasmota_setting: { command: PowerOnState, value: "0" }
+
+    - name: Apply safe power-on default if needed
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: PowerOnState 0
+      when: tasmota_pending | length > 0
+
+    # Template itself schedules a reboot if Module 0 is already active. Queue both atomically.
+    - name: Store and activate template only when needed (reboots the bulb)
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: >-
+          {{ 'Backlog Template ' ~ (tasmota_template | to_json) ~ '; Module 0'
+          if tasmota_template_changed else 'Module 0' }}
+      when: tasmota_activate
+
+    - name: Allow module reboot to begin before read-only recovery
+      ansible.builtin.pause:
+        seconds: 5
+      when: tasmota_activate
+
+    - name: Recover HTTP after module activation
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Module
+        tasmota_query: true
+
+    - name: Initialise desired managed settings
+      ansible.builtin.set_fact:
+        tasmota_pending: []
+        tasmota_settings:
+          - { command: PowerOnState, value: "0" }
+          - { command: Power1, key: POWER, value: "OFF" }
+          - { command: PowerRetain, value: "OFF" }
+          - { command: ButtonRetain, value: "OFF" }
+          - { command: SwitchRetain, value: "OFF" }
+          - { command: SensorRetain, value: "OFF" }
+          - { command: SetOption104, value: "ON" }
+          - { command: SetOption55, value: "OFF" }
+          - { command: SetOption85, value: "OFF" }
+          - { command: Emulation, value: "0" }
+          - { command: WifiConfig, value: "4" }
+          - { command: Webserver, value: "2" }
+          - { command: SetOption128, value: "OFF" }
+          - { command: SetOption65, value: "OFF" }
+          - { command: SetOption3, value: "ON" }
+          - { command: SetOption103, value: "OFF" }
+          - { command: Prefix1, value: cmnd }
+          - { command: Prefix2, value: stat }
+          - { command: Prefix3, value: tele }
+          - { command: Topic, value: "bulb/{{ inventory_hostname }}" }
+          - { command: FullTopic, value: "%prefix%/%topic%/" }
+          - command: GroupTopic1
+            value: "bulb-group-{{ inventory_hostname }}"
+          - { command: MqttHost, value: "{{ stagebox_mqtt_lan_address }}" }
+          - { command: MqttPort, value: "{{ stagebox_mqtt_port }}" }
+          - { command: MqttUser, value: "{{ inventory_hostname }}" }
+          - { command: SSId1, value: "{{ tasmota_wifi_ssid }}" }
+
+    - name: Read before writing managed settings
+      ansible.builtin.include_tasks: setting.yml
+      loop: "{{ tasmota_settings }}"
+      loop_control:
+        loop_var: tasmota_setting
+
+    - name: Queue masked credentials on initial setup or explicit rotation
+      ansible.builtin.set_fact:
+        tasmota_pending: >-
+          {{ tasmota_pending + ['Password3 ' ~ tasmota_wifi_password,
+          'MqttPassword2 ' ~ stagebox_tasmota_mqtt_password] }}
+      when: >-
+        tasmota_rotate_passwords or tasmota_http_host | length > 0 or
+        tasmota_pending | select('match', '^(SSId1|MqttHost|MqttUser) ') | list | length > 0
+
+    - name: Queue web password change last
+      ansible.builtin.set_fact:
+        tasmota_pending: "{{ tasmota_pending + ['WebPassword2 ' ~ tasmota_web_password] }}"
+      when: tasmota_admin_unprotected or tasmota_auth != tasmota_web_password
+
+    - name: Require queued settings to fit the firmware Backlog limit
+      ansible.builtin.assert:
+        that: tasmota_pending | length <= 29
+        quiet: true
+
+    - name: Submit changed network and MQTT settings once with explicit restart at the end
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: "Backlog3 {{ (tasmota_pending + ['Restart 1']) | join('; ') }}"
+      when: tasmota_pending | length > 0
+
+    - name: Switch to steady LAN address and desired authentication
+      ansible.builtin.set_fact:
+        tasmota_address: "{{ ansible_host }}"
+        tasmota_auth: "{{ tasmota_web_password }}"
+
+    - name: Allow queued commands and reboot to complete
+      ansible.builtin.pause:
+        seconds: 15
+      when: tasmota_pending | length > 0
+
+    - name: Recover admin HTTP on reserved LAN address
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Template
+        tasmota_query: true
+
+    - name: Verify stored template after restart
+      ansible.builtin.assert:
+        that:
+          - tasmota_http.json.NAME == tasmota_template.NAME
+          - tasmota_http.json.GPIO == tasmota_template.GPIO
+          - tasmota_http.json.FLAG == tasmota_template.FLAG
+          - tasmota_http.json.BASE == tasmota_template.BASE
+        quiet: true
+
+    - name: Check that admin HTTP rejects requests without credentials
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Status 2
+        tasmota_query: true
+        tasmota_probe_unauthenticated: true
+
+    - name: Require authentication on admin HTTP
+      ansible.builtin.assert:
+        that: tasmota_http.status == 401
+        quiet: true
+
+    - name: Verify active template module
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Module
+        tasmota_query: true
+
+    - name: Require template module active
+      ansible.builtin.assert:
+        that: "'0' in tasmota_http.json.Module"
+        quiet: true
+
+    - name: Initialise read-only verification
+      ansible.builtin.set_fact:
+        tasmota_pending: []
+
+    - name: Verify managed settings without replaying writes
+      ansible.builtin.include_tasks: setting.yml
+      loop: "{{ tasmota_settings }}"
+      loop_control:
+        loop_var: tasmota_setting
+
+    - name: Require every managed setting to match
+      ansible.builtin.assert:
+        that: tasmota_pending | length == 0
+        quiet: true
+
+    - name: Verify MQTT has connected since boot with read-only state queries
+      ansible.builtin.uri:
+        url: "http://{{ tasmota_address }}/cm?user=admin&password={{ tasmota_auth | urlencode }}&cmnd=State"
+        headers:
+          Referer: "http://{{ tasmota_address }}/"
+        return_content: true
+        follow_redirects: none
+        use_proxy: false
+        use_netrc: false
+        timeout: "{{ tasmota_http_timeout }}"
+      register: tasmota_state
+      changed_when: false
+      until: >-
+        tasmota_state.status | default(-1) == 200 and
+        tasmota_state.json | default({}) is mapping and
+        tasmota_state.json.MqttCount | default(0) | int > 0
+      retries: "{{ tasmota_read_attempts }}"
+      delay: "{{ tasmota_read_delay }}"
+
+  rescue:
+    - name: Explain recovery without leaking command results
+      ansible.builtin.fail:
+        msg: >-
+          Bulb provisioning or final verification failed. Writes are never retried automatically.
+          Check power, reserved LAN address, WiFi and broker credentials/ACLs; reconnect the control machine
+          to the LAN after factory-AP setup. Inspect the bulb locally, then rerun using its current HTTP
+          password (which may already be the desired WebPassword). WifiConfig 4 retries saved APs;
+          it does not reopen WiFi Manager. Physical reset/recovery may be needed for incorrect WiFi credentials.
+      no_log: false
+
+- name: Report verified standalone bulb
+  ansible.builtin.debug:
+    msg: Tasmota template, safe defaults, WiFi/admin access and MQTT startup verified; no dashboard integration.

@@ -1,0 +1,26 @@
+user {{ stagebox_mqtt_user }}
+{% for name in groups['shelly'] | default([]) %}
+topic write stagebox/power/{{ name }}/set
+topic write stagebox/power/{{ name }}/get
+topic read stagebox/power/{{ name }}/state
+topic read stagebox/power/{{ name }}/online
+{% endfor %}
+{% for name in groups['tasmota'] | default([]) %}
+topic write cmnd/bulb/{{ name }}/#
+topic read stat/bulb/{{ name }}/#
+topic read tele/bulb/{{ name }}/#
+{% endfor %}
+{% for name in groups['shelly'] | default([]) %}
+user {{ name }}
+topic read stagebox/power/{{ name }}/set
+topic read stagebox/power/{{ name }}/get
+topic write stagebox/power/{{ name }}/state
+topic write stagebox/power/{{ name }}/online
+{% endfor %}
+{% for name in groups['tasmota'] | default([]) %}
+user {{ name }}
+topic read cmnd/bulb/{{ name }}/#
+topic read cmnd/bulb-group-{{ name }}/#
+topic write stat/bulb/{{ name }}/#
+topic write tele/bulb/{{ name }}/#
+{% endfor %}

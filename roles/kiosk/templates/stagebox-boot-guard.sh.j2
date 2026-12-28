@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# Full-screen Gtk shield over the panel desktop until stagebox-kiosk is ready.
+set -euo pipefail
+
+GUARD_PY="/usr/local/bin/stagebox-boot-guard.py"
+SERVICE="stagebox-boot-guard.service"
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+guard_process_running() {
+  pgrep -f "${GUARD_PY}" >/dev/null 2>&1
+}
+
+panel_healthy() {
+  "${STAGEBOX_STACK_HEALTH}" panel >/dev/null 2>&1
+}
+
+case "${1:-run}" in
+  run)
+    if stagebox_screen_is_desktop; then
+      exit 0
+    fi
+    if panel_healthy; then
+      exit 0
+    fi
+    if guard_process_running; then
+      exit 0
+    fi
+    stagebox_wait_for_wayland 120 0.25
+    export GDK_BACKEND="${GDK_BACKEND:-wayland}"
+    exec /usr/bin/python3 "${GUARD_PY}"
+    ;;
+  start)
+    if stagebox_screen_is_desktop; then
+      exit 0
+    fi
+    if panel_healthy; then
+      exit 0
+    fi
+    if guard_process_running; then
+      exit 0
+    fi
+    if stagebox_wait_for_wayland 120 0.25; then
+      stagebox_user_systemctl start "${SERVICE}" 2>/dev/null || true
+    fi
+    ;;
+  stop)
+    stagebox_user_systemctl stop "${SERVICE}" 2>/dev/null || true
+    ;;
+  *)
+    echo "usage: $0 [run|start|stop]" >&2
+    exit 2
+    ;;
+esac

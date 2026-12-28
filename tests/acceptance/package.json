@@ -1,0 +1,19 @@
+{
+  "name": "stagebox-acceptance-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "screenshots": "node screenshots.mjs",
+    "test": "node run.mjs",
+    "test:strict": "cucumber-js --config cucumber.cjs",
+    "coverage": "node coverage.mjs"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "12.2.0",
+    "@cucumber/gherkin": "36.1.0",
+    "@cucumber/messages": "31.0.0",
+    "@sinonjs/fake-timers": "15.0.0",
+    "pngjs": "7.0.0",
+    "jsqr": "1.4.0"
+  }
+}

@@ -1,0 +1,11 @@
+[Unit]
+Description=Stagebox updown.io heartbeat every {{ stagebox_watchdog_interval }}
+
+[Timer]
+OnBootSec={{ stagebox_watchdog_boot_delay }}
+OnUnitActiveSec={{ stagebox_watchdog_interval }}
+AccuracySec=1min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

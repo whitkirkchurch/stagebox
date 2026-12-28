@@ -1,0 +1,69 @@
+---
+# Dedicated account for the Python controller.
+app_user: stagebox
+# Application source and private virtual environment.
+app_install_dir: /opt/stagebox
+# HTTP bind address (the shared port belongs to common).
+app_listen_address: "127.0.0.1"
+# Maintenance PIN, supplied in gitignored inventory or Ansible Vault.
+app_maintenance_pin: ""
+# Canonical dashboard settings, deployed from the repository on every run.
+app_dashboard_config:
+  helpUrl: ""
+  zones:
+    - id: stage
+      label: Stage
+      fixtureGroup: Stage uplights
+      brightness:
+        - { id: half, label: Half, level: 50 }
+        - { id: full, label: Full, level: 100 }
+      colours:
+        - { id: white, label: White, rgb: [255, 214, 153] }
+    - id: hall
+      label: Main hall
+      fixtureGroup: Hall uplights
+      brightness:
+        - { id: full, label: Full, level: 100 }
+      colours:
+        - { id: white, label: White, rgb: [255, 255, 255] }
+        - id: mix
+          label: Mixed
+          mixer: {}
+  styles: {}
+# Root-owned reboot helper allowed through sudo.
+app_reboot_script: "{{ stagebox_bin_dir }}/stagebox-system-reboot.sh"
+# Root-owned helper clearing the kiosk blank marker.
+app_blank_dismiss_script: "{{ stagebox_bin_dir }}/stagebox-blank-dismiss.sh"
+# Read-only host information helper.
+app_host_info_script: "{{ stagebox_bin_dir }}/stagebox-host-info.sh"
+# Override HTTPS 204 connectivity endpoints; null uses the Python application defaults.
+app_internet_check_urls: null
+# Enable the private, limited audio output after commissioning the USB device.
+app_audio_enabled: false
+# Stable ALSA card ID from aplay -l (never a discovery-order card number).
+app_audio_alsa_card: ""
+# Playback device within the configured USB card.
+app_audio_alsa_device: 0
+# Explicit commissioned peak ceiling in dBFS; there is no universal safe default.
+app_audio_ceiling_db: null
+# Optional USB playback mixer control to set to 0 dB at audio-service startup.
+app_audio_mixer_control: ""
+# Private PipeWire socket directory, independent of the kiosk desktop session.
+app_audio_runtime_dir: /run/stagebox-audio
+# Application-visible sink; the hardware sink is hidden by WirePlumber.
+app_audio_sink: stagebox-limited
+# Local royalty-free reference track used by the maintenance audio test.
+app_audio_music_path: /usr/share/stagebox/Journey_To_Ascend.mp3
+# Optional MP3 on the control machine to install for the maintenance audio test.
+app_audio_music_source: ""
+# Directory for the checked-in channel-specific maintenance noise clips.
+app_audio_noise_dir: /usr/share/stagebox
+
+# Use the Pi's built-in Bluetooth receiver when the limited audio output is commissioned.
+app_bluetooth_enabled: "{{ app_audio_enabled }}"
+# BlueZ adapter on the Pi; hci0 is the built-in controller on Raspberry Pi OS.
+app_bluetooth_adapter: hci0
+# Name shown in a phone's Bluetooth device list.
+app_bluetooth_name: Stagebox
+# Operator-opened pairing window in seconds (30 to 300).
+app_bluetooth_pairing_timeout: 120

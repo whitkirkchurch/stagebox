@@ -1,0 +1,11 @@
+---
+# Recover sustained Pi WiFi failures using saved NetworkManager connections.
+wifi_enabled: true
+# Wireless interface to monitor and reconnect (Ethernet is never changed).
+wifi_interface: wlan0
+# Seconds between health checks, after an initial boot grace period.
+wifi_check_seconds: 30
+# Failed WiFi observations before reconnecting; a healthy observation clears the count.
+wifi_failure_threshold: 3
+# Minimum seconds between reconnect attempts, including failed attempts.
+wifi_retry_seconds: 300

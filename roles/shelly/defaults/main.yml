@@ -1,0 +1,43 @@
+---
+# The plug is the inventory host in the "shelly" group. WiFi and auth credentials live in the
+# gitignored vars.yml.
+
+# Address used for provisioning RPC. Empty: the host's ansible_host. Set it to the factory AP
+# address (192.168.33.1) for first-time setup, e.g. -e stagebox_shelly_rpc_host=192.168.33.1.
+stagebox_shelly_rpc_host: ""
+
+# WiFi network for the plug to join (required; the play asserts it is set).
+stagebox_shelly_wifi_ssid: ""
+# Password for that network (also required).
+stagebox_shelly_wifi_password: ""
+# Turn off the plug's own access point after it joins your WiFi.
+stagebox_shelly_wifi_disable_ap: true
+
+# Enable the plug's Bluetooth radio.
+stagebox_shelly_bluetooth_enable: false
+
+# Gen2 switch channel (Plus Plug is 0).
+stagebox_shelly_switch_id: 0
+# Brightness for the normal on/off LED indication, in percent.
+stagebox_shelly_led_brightness: 10
+# Physical button mode: detached keeps fixture power under Dashboard control; momentary restores toggling.
+stagebox_shelly_button_mode: "detached"
+# Power-on default so a cold plug does not energise fixtures.
+stagebox_shelly_initial_state: "off"
+# Switch the output off during provisioning, so fixtures are not left energised.
+stagebox_shelly_ensure_output_off: true
+
+# Optional HTTP digest auth on the plug (leave empty when auth is off).
+stagebox_shelly_rpc_user: ""
+stagebox_shelly_rpc_password: ""
+
+# Seconds to wait for each plug RPC call.
+stagebox_shelly_rpc_timeout: 15
+
+# User-visible switch label in the Shelly UI / app; defaults to the dashboard label or inventory name.
+stagebox_shelly_switch_name: "{{ stagebox_power_label | default(inventory_hostname) }}"
+
+# On-device heartbeat script (fail-safe if Stagebox stops asserting).
+stagebox_shelly_script_name: stagebox-heartbeat
+# PutCode chunk size (Gen2 RPC limit is small; keep under ~1 KiB).
+stagebox_shelly_script_put_chunk: 900

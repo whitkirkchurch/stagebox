@@ -1,0 +1,64 @@
+---
+- name: Deploy QLC+ show-mode launcher (touchscreen :0)
+  ansible.builtin.template:
+    src: stagebox-qlcplus-show.sh.j2
+    dest: /usr/local/bin/stagebox-qlcplus-show.sh
+    owner: root
+    group: root
+    mode: "0755"
+  notify: Restart qlcplus
+
+- name: Deploy QLC+ programming launcher (software rendering for VNC)
+  ansible.builtin.template:
+    src: stagebox-qlcplus-programming.sh.j2
+    dest: "{{ stagebox_qlcplus_programming_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+  when: stagebox_vnc_virtual_enable | bool
+
+- name: Deploy QLC+ user systemd unit
+  ansible.builtin.template:
+    src: qlcplus5.service.j2
+    dest: "{{ stagebox_user_unit_dir }}/{{ stagebox_qlcplus_service_name }}.service"
+    owner: "{{ stagebox_qlc_service_user }}"
+    group: "{{ stagebox_qlc_service_user }}"
+    mode: "0644"
+  notify: Restart qlcplus
+
+- name: Check whether TigerVNC is up (QLC programming via stagebox-mode)
+  ansible.builtin.systemd:
+    name: "{{ stagebox_vnc_virtual_unit }}"
+    scope: user
+  register: qlcplus_vnc_virtual_unit
+  become: true
+  become_user: "{{ stagebox_qlc_service_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  changed_when: false
+  failed_when: false
+  when: stagebox_vnc_virtual_enable | bool
+
+- name: Enable QLC+ user service
+  ansible.builtin.systemd:
+    name: "{{ stagebox_qlcplus_service_name }}"
+    enabled: true
+    daemon_reload: true
+    scope: user
+  become: true
+  become_user: "{{ stagebox_qlc_service_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+
+- name: Start QLC+ show user service when not in programming mode
+  ansible.builtin.systemd:
+    name: "{{ stagebox_qlcplus_service_name }}"
+    state: started
+    scope: user
+  become: true
+  become_user: "{{ stagebox_qlc_service_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  when: >
+    not (stagebox_vnc_virtual_enable | bool)
+    or (qlcplus_vnc_virtual_unit.status.ActiveState | default('inactive') != 'active')

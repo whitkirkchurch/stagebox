@@ -1,0 +1,7 @@
+{{ stagebox_mqtt_user }}:{{ stagebox_mqtt_password | default('') }}
+{% for name in groups['shelly'] | default([]) %}
+{{ name }}:{{ hostvars[name].stagebox_shelly_mqtt_password }}
+{% endfor %}
+{% for name in groups['tasmota'] | default([]) %}
+{{ name }}:{{ hostvars[name].stagebox_tasmota_mqtt_password }}
+{% endfor %}

@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  role_name: shelly
+  author: whitkirkchurch
+  description: Shelly Gen2 plug provision (HTTP RPC, heartbeat script)
+  license: MIT
+  min_ansible_version: "2.17"
+dependencies: []

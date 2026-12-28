@@ -1,0 +1,75 @@
+---
+# Settings and names that more than one role reads. Defaults of every role in the play are visible
+# to all roles (whatever --tags selects), so each shared value is defined once, here.
+# Settings read by a single role live in that role's defaults and are prefixed with the role name.
+
+# --- Stagebox (hardening, display_power, kiosk and app all read the port) ---
+# Stagebox HTTP port (dashboard and the /stagebox hooks).
+stagebox_app_port: 1880
+# Shared configuration directory for the app and any role that watches its generated files.
+app_config_dir: /etc/stagebox
+
+# --- Remote desktop (hardening opens the ports; vnc, kiosk and qlcplus use the virtual desktop) ---
+stagebox_enable_vnc: false
+# RealVNC: physical console (portrait touchscreen session)
+stagebox_vnc_port: 5900
+# Separate landscape virtual desktop (:1 -> port 5901) for QLC+ over VNC
+stagebox_vnc_virtual_enable: true
+stagebox_vnc_virtual_display: 1
+stagebox_vnc_virtual_port: 5901
+
+# --- QLC+ systemd user unit (qlcplus installs it; kiosk orders its own units after it) ---
+stagebox_qlcplus_service_name: qlcplus5
+
+# --- Installed scripts and units called across roles (install location -> owner role) ---
+stagebox_bin_dir: /usr/local/bin
+# common installs the shared shell library; every stagebox script sources it.
+stagebox_lib_script: "{{ stagebox_bin_dir }}/stagebox-lib.sh"
+stagebox_kiosk_home: "/home/{{ stagebox_kiosk_user }}"
+# Where the kiosk user's systemd user units live, and its runtime dir (needs the common_kiosk_uid fact).
+stagebox_user_unit_dir: "{{ stagebox_kiosk_home }}/.config/systemd/user"
+stagebox_kiosk_runtime_dir: "/run/user/{{ common_kiosk_uid }}"
+# kiosk installs these; display_power / watchdog / kiosk call them.
+stagebox_screen_apply_script: "{{ stagebox_bin_dir }}/stagebox-screen-apply.sh"
+stagebox_stack_health_script: "{{ stagebox_bin_dir }}/stagebox-stack-health.sh"
+# display_power installs the blanker; kiosk's screen-apply pauses and resumes it.
+stagebox_display_blank_script: "{{ stagebox_bin_dir }}/stagebox-display-blank-wayland.sh"
+stagebox_display_blank_unit: stagebox-display-blank-wayland.service
+# qlcplus installs the programming launcher; kiosk's stagebox-mode starts it.
+stagebox_qlcplus_programming_script: "{{ stagebox_bin_dir }}/stagebox-qlcplus-programming.sh"
+stagebox_qlcplus_unit: "{{ stagebox_qlcplus_service_name }}.service"
+# vnc installs the TigerVNC desktop; qlcplus and kiosk order against it.
+stagebox_vnc_virtual_unit: stagebox-vnc-virtual.service
+
+# --- MQTT (broker, Stagebox, Shelly and Tasmota provisioning) ---
+# Broker TCP port, available only on loopback and the configured LAN address.
+stagebox_mqtt_port: 1883
+# Reserved Pi LAN IPv4 address; required when managing Shelly or Tasmota devices (never 0.0.0.0).
+stagebox_mqtt_lan_address: ""
+# Stagebox broker account; password must be set in gitignored vars.yml / Ansible Vault.
+stagebox_mqtt_user: stagebox
+# Placeholder patterns rejected for Tasmota credentials by the broker and bulb roles.
+stagebox_tasmota_password_placeholder_pattern: "(?i)change.?this|changeme|placeholder|example|replace.?me"
+# Expected assert interval for all managed devices; script and Stagebox use the same value.
+stagebox_shelly_heartbeat_expect_ms: >-
+  {{ stagebox_device_defaults.heartbeatMs }}
+# Canonical shared application/device defaults on the control machine.
+stagebox_device_defaults_file: "{{ playbook_dir }}/../src/stagebox/defaults.json"
+# Shared device values consumed by Python, application provisioning and power group validation.
+stagebox_device_defaults: "{{ lookup('ansible.builtin.file', stagebox_device_defaults_file) | from_json }}"
+# Number of missed asserts before the device forces OFF locally.
+stagebox_shelly_heartbeat_miss_limit: 5
+
+# Ordered independent power groups: name, label, members (ON order), and delay_ms between confirmed steps.
+stagebox_power_groups: []
+
+# System unit for the Stagebox Python application; kiosk and watchdog order against it.
+stagebox_app_unit: stagebox.service
+# Local QLC+ web/API port; application and QLC launchers use this one value.
+stagebox_qlc_port: 9999
+# User that runs QLC+ and owns its user services and workspace.
+stagebox_qlc_service_user: "{{ stagebox_kiosk_user }}"
+# Root-owned persistent flock file shared by QLC mode changes and automatic recovery.
+stagebox_qlc_mode_lock: /var/lib/stagebox-qlc/mode.lock
+# Root-owned helper for safely monitoring QLC DMX errors and restarting only in run mode.
+stagebox_qlc_dmx_recovery_script: "{{ stagebox_bin_dir }}/stagebox-qlc-dmx-recovery.py"

@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Keep Stagebox Chromium above QLC+ on the panel display only (:0). Does not touch VNC :1.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+stagebox_export_x11_env :0
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+export XDG_RUNTIME_DIR="${STAGEBOX_RUNTIME_DIR}"
+
+QLC_TITLE="{{ kiosk_qlc_window_title }}"
+INTERVAL="{{ kiosk_window_stack_interval }}"
+
+CHROMIUM_WM_CLASSES=(
+  chromium.chromium
+  chromium-browser.chromium
+  Chromium
+)
+
+sink_qlc() {
+  if ! command -v wmctrl >/dev/null 2>&1; then
+    return 0
+  fi
+  wmctrl -r "${QLC_TITLE}" -b add,below,skip_taskbar 2>/dev/null || true
+}
+
+display_blanked() {
+  [[ -f "${STAGEBOX_BLANK_STATE_DIR}/blanked" ]]
+}
+
+focus_kiosk() {
+  if display_blanked; then
+    return 0
+  fi
+  if ! command -v wmctrl >/dev/null 2>&1; then
+    return 0
+  fi
+  local wid
+  wid="$(stagebox_kiosk_window_id || true)"
+  if [[ -n "${wid}" ]]; then
+    stagebox_place_kiosk_window "${wid}"
+    return 0
+  fi
+  local cls
+  for cls in "${CHROMIUM_WM_CLASSES[@]}"; do
+    if wmctrl -x -a "${cls}" 2>/dev/null; then
+      return 0
+    fi
+  done
+  wmctrl -a "Chromium" 2>/dev/null || true
+}
+
+once() {
+  if display_blanked; then
+    return 0
+  fi
+  sink_qlc
+  focus_kiosk
+}
+
+case "${1:-once}" in
+  once)
+    once
+    ;;
+  watch)
+    while true; do
+      once
+      sleep "${INTERVAL}"
+    done
+    ;;
+  *)
+    echo "Usage: $(basename "$0") once|watch" >&2
+    exit 2
+    ;;
+esac

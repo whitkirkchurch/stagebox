@@ -1,0 +1,96 @@
+---
+- name: Validate Bluetooth receiver configuration
+  ansible.builtin.assert:
+    that:
+      - app_bluetooth_enabled is boolean
+      - not app_bluetooth_enabled or app_audio_enabled
+      - app_bluetooth_adapter is match('^hci[0-9]+\Z')
+      - app_bluetooth_name is string
+      - app_bluetooth_name | length > 0
+      - app_bluetooth_name | length <= 64
+      - app_bluetooth_name is not search('[\x00-\x1f\x7f]')
+      - app_bluetooth_pairing_timeout is integer
+      - app_bluetooth_pairing_timeout >= 30
+      - app_bluetooth_pairing_timeout <= 300
+    fail_msg: Bluetooth receiving requires commissioned limited audio, a Pi adapter and a bounded pairing window.
+    quiet: true
+
+- name: Install built-in Bluetooth audio dependencies
+  ansible.builtin.apt:
+    name: [bluez, libspa-0.2-bluetooth, rfkill]
+    state: present
+  when: app_bluetooth_enabled | bool
+
+- name: Unblock the Pi Bluetooth radio
+  ansible.builtin.command:
+    argv: [/usr/sbin/rfkill, unblock, bluetooth]
+  changed_when: false
+  when: app_bluetooth_enabled | bool
+
+- name: Install desktop Bluetooth widget configuration helper
+  ansible.builtin.copy:
+    src: stagebox-bluetooth-panel.py
+    dest: /usr/local/bin/stagebox-bluetooth-panel
+    owner: root
+    group: root
+    mode: "0755"
+  when: app_bluetooth_enabled | bool
+
+- name: Disable the competing desktop Bluetooth panel widget
+  ansible.builtin.command:
+    argv:
+      - /usr/local/bin/stagebox-bluetooth-panel
+      - --config
+      - "{{ stagebox_kiosk_home }}/.config/wf-panel-pi/wf-panel-pi.ini"
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  register: app_bluetooth_panel
+  changed_when: (app_bluetooth_panel.stdout | from_json).changed
+  when: app_bluetooth_enabled | bool
+
+- name: Enable the Pi Bluetooth service
+  ansible.builtin.systemd:
+    name: bluetooth
+    enabled: true
+    state: started
+  when: app_bluetooth_enabled | bool
+
+- name: Create desktop audio policy directory
+  ansible.builtin.file:
+    path: "{{ stagebox_kiosk_home }}/.config/wireplumber/wireplumber.conf.d"
+    state: directory
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0755"
+  when: app_bluetooth_enabled | bool
+
+- name: Reserve Bluetooth audio for the private Stagebox server
+  ansible.builtin.copy:
+    dest: "{{ stagebox_kiosk_home }}/.config/wireplumber/wireplumber.conf.d/90-stagebox-bluetooth.conf"
+    content: |
+      # Stagebox owns the Pi's Bluetooth audio endpoints, independently of desktop login.
+      wireplumber.profiles = { main = { monitor.bluez = disabled } }
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  when: app_bluetooth_enabled | bool
+  notify: Restart desktop audio policy
+
+- name: Allow Stagebox to own the default Bluetooth pairing agent
+  ansible.builtin.template:
+    src: bluetooth-agent.rules.j2
+    dest: /etc/polkit-1/rules.d/50-stagebox-bluetooth.rules
+    owner: root
+    group: root
+    mode: "0644"
+  when: app_bluetooth_enabled | bool
+
+- name: Remove Bluetooth reservations when disabled
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - "{{ stagebox_kiosk_home }}/.config/wireplumber/wireplumber.conf.d/90-stagebox-bluetooth.conf"
+    - /etc/polkit-1/rules.d/50-stagebox-bluetooth.rules
+  when: not app_bluetooth_enabled | bool
+  notify: Restart desktop audio policy

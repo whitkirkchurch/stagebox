@@ -1,0 +1,8 @@
+---
+- name: Provision WiFi recovery
+  ansible.builtin.include_tasks: enable.yml
+  when: wifi_enabled | bool
+
+- name: Disable previously installed WiFi recovery
+  ansible.builtin.include_tasks: disable.yml
+  when: not (wifi_enabled | bool)

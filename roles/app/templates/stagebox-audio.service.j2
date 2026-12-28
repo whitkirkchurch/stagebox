@@ -1,0 +1,29 @@
+[Unit]
+Description=Stagebox private USB audio server
+Wants=stagebox-audio-policy.service
+
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_user }}
+SupplementaryGroups=audio
+LimitRTPRIO=88
+LimitMEMLOCK=67108864
+RuntimeDirectory={{ app_audio_runtime_dir | basename }}
+RuntimeDirectoryMode=0700
+Environment=XDG_RUNTIME_DIR={{ app_audio_runtime_dir }}
+Environment=PIPEWIRE_RUNTIME_DIR={{ app_audio_runtime_dir }}
+Environment=PIPEWIRE_CONFIG_DIR={{ app_config_dir }}/audio
+{% if app_audio_mixer_control %}
+ExecStartPre=/usr/bin/amixer -c {{ app_audio_alsa_card }} sset "{{ app_audio_mixer_control }}" 0dB unmute
+{% endif %}
+ExecStart=/usr/bin/pipewire -c pipewire.conf
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

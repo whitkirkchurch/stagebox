@@ -1,0 +1,29 @@
+[Unit]
+Description=Stagebox lighting and power controller
+After=network-online.target mosquitto.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_user }}
+{% if app_audio_enabled %}
+# pw-loopback and pw-play inherit these limits for their audio processing threads.
+LimitRTPRIO=88
+LimitMEMLOCK=67108864
+{% endif %}
+WorkingDirectory={{ app_install_dir }}
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart={{ app_install_dir }}/venv/bin/python -m stagebox --dashboard-config {{ app_config_dir }}/dashboard.json --site-config {{ app_config_dir }}/site.json --host {{ app_listen_address }} --port {{ stagebox_app_port }}
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=10
+UMask=0027
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/run/user
+# sudo is restricted to fixed root-owned helpers; NoNewPrivileges would disable them.
+
+[Install]
+WantedBy=multi-user.target

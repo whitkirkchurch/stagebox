@@ -1,0 +1,9 @@
+{
+  "name": "stagebox-dashboard-tests",
+  "private": true,
+  "type": "module",
+  "description": "Browser checks for the Stagebox dashboard; run against a live Pi (see docs/application.md).",
+  "scripts": {
+    "test": "node check-layout.mjs"
+  }
+}

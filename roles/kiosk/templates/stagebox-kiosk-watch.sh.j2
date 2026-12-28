@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# Drive boot-guard messages: Starting → recovery → unavailable after grace.
+# Panel liveness only: stagebox-stack-health.sh panel (no QLC+ / Stagebox HTTP).
+set -euo pipefail
+
+GRACE_SECONDS={{ kiosk_boot_guard_failure_grace_seconds }}
+HIDE_DELAY_SECONDS={{ kiosk_boot_guard_hide_delay_seconds }}
+INTERVAL={{ kiosk_kiosk_watch_interval_seconds }}
+BLANK_HEAL_INTERVAL={{ kiosk_blank_self_heal_interval_seconds }}
+GUARD_SCRIPT="/usr/local/bin/stagebox-boot-guard.sh"
+export STAGEBOX_LOG_TAG=stagebox-kiosk-watch
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+LAST_BLANK_HEAL_FILE="${STAGEBOX_BLANK_STATE_DIR}/last-heal-attempt"
+STATE_DIR="${STAGEBOX_KIOSK_STATE_DIR}"
+STATE_FILE="${STATE_DIR}/guard-state"
+EVER_HEALTHY_FILE="${STATE_DIR}/ever-healthy"
+FIRST_HEALTHY_AT_FILE="${STATE_DIR}/first-healthy-at"
+
+write_state() {
+  local mode="$1"
+  local failed_at="${2:-}"
+  mkdir -p "${STATE_DIR}"
+  {
+    echo "mode=${mode}"
+    if [[ -n "${failed_at}" ]]; then
+      echo "failed_at=${failed_at}"
+    fi
+  } >"${STATE_FILE}"
+}
+
+read_failed_at() {
+  if [[ ! -f "${STATE_FILE}" ]]; then
+    return 1
+  fi
+  local line
+  line="$(grep -E '^failed_at=' "${STATE_FILE}" 2>/dev/null | head -1 || true)"
+  [[ -n "${line}" ]] || return 1
+  echo "${line#failed_at=}"
+}
+
+panel_healthy() {
+  "${STAGEBOX_STACK_HEALTH}" panel >/dev/null 2>&1
+}
+
+guard_running() {
+  pgrep -f /usr/local/bin/stagebox-boot-guard.py >/dev/null 2>&1
+}
+
+clear_failure_state() {
+  rm -f "${STATE_FILE}" "${FIRST_HEALTHY_AT_FILE}"
+}
+
+mark_ever_healthy() {
+  mkdir -p "${STATE_DIR}"
+  : >"${EVER_HEALTHY_FILE}"
+}
+
+ensure_guard() {
+  if stagebox_screen_is_desktop; then
+    return 0
+  fi
+  if panel_healthy; then
+    return 0
+  fi
+  "${GUARD_SCRIPT}" start
+}
+
+stop_guard() {
+  "${GUARD_SCRIPT}" stop
+}
+
+maybe_heal_blanking() {
+  if stagebox_screen_is_desktop; then
+    return 0
+  fi
+  if ! panel_healthy; then
+    return 0
+  fi
+  local now last
+  now="$(date +%s)"
+  if [[ -f "${LAST_BLANK_HEAL_FILE}" ]]; then
+    last="$(tr -d '[:space:]' <"${LAST_BLANK_HEAL_FILE}")"
+    if [[ -n "${last}" ]] && (( now - last < BLANK_HEAL_INTERVAL )); then
+      return 0
+    fi
+  fi
+  mkdir -p "${STAGEBOX_BLANK_STATE_DIR}"
+  date +%s >"${LAST_BLANK_HEAL_FILE}"
+  if "${STAGEBOX_SCREEN_APPLY}" sync-blanking; then
+    return 0
+  fi
+  stagebox_log "sync-blanking failed"
+  return 1
+}
+
+# Panel is up: remember that, keep blanking healthy, and hide the guard once it has been healthy long enough.
+handle_healthy() {
+  mark_ever_healthy
+  maybe_heal_blanking || true
+  if ! guard_running; then
+    rm -f "${FIRST_HEALTHY_AT_FILE}"
+    return 0
+  fi
+  mkdir -p "${STATE_DIR}"
+  if [[ ! -f "${FIRST_HEALTHY_AT_FILE}" ]]; then
+    date +%s >"${FIRST_HEALTHY_AT_FILE}"
+  fi
+  local now first_healthy_at
+  now="$(date +%s)"
+  first_healthy_at="$(tr -d '[:space:]' <"${FIRST_HEALTHY_AT_FILE}")"
+  if ((HIDE_DELAY_SECONDS == 0 || now - first_healthy_at >= HIDE_DELAY_SECONDS)); then
+    clear_failure_state
+    stop_guard
+  fi
+}
+
+# Panel is down: starting (never healthy yet), recovering, or unavailable once the grace period has passed.
+handle_unhealthy() {
+  rm -f "${FIRST_HEALTHY_AT_FILE}"
+
+  if [[ ! -f "${EVER_HEALTHY_FILE}" ]]; then
+    write_state "starting"
+    ensure_guard
+    return 0
+  fi
+
+  local now failed_at reason
+  now="$(date +%s)"
+  failed_at="$(read_failed_at || true)"
+  if [[ -z "${failed_at}" ]]; then
+    failed_at="${now}"
+    reason="$("${STAGEBOX_STACK_HEALTH}" panel 2>&1 || true)"
+    stagebox_log "panel unhealthy; entering recovery (${reason})"
+  fi
+
+  if ((now - failed_at >= GRACE_SECONDS)); then
+    write_state "unavailable" "${failed_at}"
+  else
+    write_state "recovering" "${failed_at}"
+  fi
+  ensure_guard
+}
+
+while true; do
+  if ! stagebox_screen_is_desktop; then
+    if panel_healthy; then
+      handle_healthy
+    else
+      handle_unhealthy
+    fi
+  fi
+  sleep "${INTERVAL}"
+done

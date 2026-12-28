@@ -1,0 +1,14 @@
+---
+# RealVNC X11 "service mode" grabs :5900 and breaks Pi OS wayvnc on Wayland.
+stagebox_vnc_disable_realvnc_x11_service: true
+# tigervnc = separate X desktop on 5901 (reliable on Pi OS Wayland). realvnc = vncserver-virtual.
+stagebox_vnc_virtual_backend: tigervnc
+# Enable and start the :1 programming desktop at boot; when false the service is stopped and disabled.
+stagebox_vnc_virtual_autostart: false
+# Initial desktop size at VNC start; with client resize enabled, TigerVNC follows the viewer window
+stagebox_vnc_virtual_geometry: "1280x720"
+# Let the viewer window resize the desktop; false pins it to the geometry above.
+stagebox_vnc_virtual_resize_to_viewport: true
+# TigerVNC password for :1 (not your Linux login). Override in vars.yml.
+stagebox_vnc_virtual_password: changeme
+# Enable, port and display come from roles/common/defaults.

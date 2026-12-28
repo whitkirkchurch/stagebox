@@ -1,0 +1,33 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["github>whitkirkchurch/renovate-config"],
+  "packageRules": [
+    {
+      "description": "Keep ansible-core and ansible-lint aligned across pyproject.toml and pre-commit",
+      "groupName": "ansible toolchain",
+      "matchManagers": ["pep621", "pre-commit"],
+      "matchPackageNames": ["/ansible/"]
+    },
+    {
+      "description": "Keep mypy aligned across pyproject.toml and pre-commit",
+      "groupName": "mypy",
+      "matchManagers": ["pep621", "pre-commit"],
+      "matchPackageNames": ["mypy", "pre-commit/mirrors-mypy"]
+    },
+    {
+      "description": "Preserve the supported Python range while pinning the interpreter separately",
+      "matchManagers": ["pep621"],
+      "matchDatasources": ["python-version"],
+      "matchPackageNames": ["python"],
+      "rangeStrategy": "replace"
+    },
+    {
+      "description": "Require opt-in for new Python release series",
+      "matchDatasources": ["python-version"],
+      "matchPackageNames": ["python"],
+      "matchUpdateTypes": ["major", "minor", "pin"],
+      "dependencyDashboardApproval": true,
+      "automerge": false
+    }
+  ]
+}

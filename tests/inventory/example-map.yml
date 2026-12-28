@@ -1,0 +1,12 @@
+---
+stagebox:
+  pi-stagebox: pi02
+shelly:
+  shelly-lighting: shelly01
+  shelly-audio-rack: shelly02
+  shelly-speakers: shelly03
+tasmota:
+  bulb-one: tasmota01
+  bulb-two: tasmota02
+  bulb-three: tasmota03
+  bulb-four: tasmota04

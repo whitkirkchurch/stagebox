@@ -1,0 +1,8 @@
+---
+- name: Remove managed broker when no MQTT devices remain
+  ansible.builtin.include_tasks: absent.yml
+  when: (groups['shelly'] | default([]) | union(groups['tasmota'] | default([]))) | length == 0
+
+- name: Provision broker for managed MQTT devices
+  ansible.builtin.include_tasks: present.yml
+  when: (groups['shelly'] | default([]) | union(groups['tasmota'] | default([]))) | length > 0

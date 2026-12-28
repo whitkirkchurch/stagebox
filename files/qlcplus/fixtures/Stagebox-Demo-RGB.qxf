@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE FixtureDefinition>
+<FixtureDefinition xmlns="http://www.qlcplus.org/FixtureDefinition">
+ <Manufacturer>Stagebox</Manufacturer>
+ <Model>Demo RGB</Model>
+ <Type>Color Changer</Type>
+ <Channel Name="Dimmer" Preset="IntensityMasterDimmer">
+  <Group Byte="0">Intensity</Group>
+ </Channel>
+ <Channel Name="Red" Preset="IntensityRed">
+  <Group Byte="0">Intensity</Group>
+ </Channel>
+ <Channel Name="Green" Preset="IntensityGreen">
+  <Group Byte="0">Intensity</Group>
+ </Channel>
+ <Channel Name="Blue" Preset="IntensityBlue">
+  <Group Byte="0">Intensity</Group>
+ </Channel>
+ <Mode Name="RGB dimmer">
+  <Channel Number="0">Dimmer</Channel>
+  <Channel Number="1">Red</Channel>
+  <Channel Number="2">Green</Channel>
+  <Channel Number="3">Blue</Channel>
+ </Mode>
+</FixtureDefinition>

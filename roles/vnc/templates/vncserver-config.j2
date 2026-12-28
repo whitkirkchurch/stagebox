@@ -1,0 +1,6 @@
+geometry={{ stagebox_vnc_virtual_geometry }}
+localhost=no
+alwaysshared
+{% if not stagebox_vnc_virtual_resize_to_viewport | bool %}
+AcceptSetDesktopSize=0
+{% endif %}

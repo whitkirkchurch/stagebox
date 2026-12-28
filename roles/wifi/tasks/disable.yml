@@ -1,0 +1,19 @@
+---
+- name: Check which recovery units were installed
+  ansible.builtin.stat:
+    path: "/etc/systemd/system/{{ item }}"
+  loop:
+    - stagebox-wifi-recovery.timer
+    - stagebox-wifi-recovery.service
+  register: wifi_installed_units
+
+# Stop the timer before the service so it cannot launch a new check during disable.
+- name: Stop installed recovery units and disable the timer
+  ansible.builtin.systemd:
+    name: "{{ item.item }}"
+    enabled: "{{ false if item.item.endswith('.timer') else omit }}"
+    state: stopped
+  loop: "{{ wifi_installed_units.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.stat.exists

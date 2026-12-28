@@ -1,0 +1,19 @@
+---
+# Optional initial HTTP address (factory AP: 192.168.4.1); ansible_host remains the reserved LAN address.
+tasmota_http_host: ""
+# Current admin HTTP password; empty only for a factory-reset bulb, independent of the desired password.
+tasmota_http_password: "{{ tasmota_web_password }}"
+# Desired strong admin WebPassword; provide only in private inventory or Vault.
+tasmota_web_password: ""
+# Saved WiFi AP1 SSID (1-32 ASCII letters/digits/underscore/period/hyphen, except shortcuts 0 and 1).
+tasmota_wifi_ssid: ""
+# Saved WiFi AP1 password (8-63 printable ASCII chars; no whitespace, semicolons, braces or double quotes).
+tasmota_wifi_password: ""
+# Explicitly rewrite masked WiFi/MQTT secrets when rotating them without changing SSID/broker identity.
+tasmota_rotate_passwords: false
+# Maximum seconds for one HTTP command.
+tasmota_http_timeout: 5
+# Bounded read-only attempts while waiting for HTTP, reboot recovery or MQTT connection.
+tasmota_read_attempts: 24
+# Seconds between read-only recovery attempts.
+tasmota_read_delay: 5

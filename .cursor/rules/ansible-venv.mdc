@@ -1,0 +1,18 @@
+---
+description: Run Ansible only via the project Python venv
+alwaysApply: true
+---
+
+# Ansible in stagebox
+
+Ansible is **not** on the global PATH. Use the project venv:
+
+```bash
+cd /path/to/stagebox
+.venv/bin/ansible-playbook playbooks/site.yml [options]
+.venv/bin/ansible-galaxy collection install -r requirements.yml
+```
+
+Do not invoke bare `ansible-playbook` or `ansible`. If `.venv` is missing, create it per README (`python -m venv .venv` && `pip install -r requirements-dev.txt`).
+
+Shell tool runs may need full permissions so Ansible can use `~/.ansible` and SSH.

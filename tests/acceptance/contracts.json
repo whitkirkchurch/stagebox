@@ -1,0 +1,2928 @@
+{
+  "colour_cycles_001": {
+    "feature": "colour_cycles",
+    "steps": [
+      "an available inactive colour-cycle scene with palette <palette>, order <order>, layout <layout>, transition <transition> and speed <speed>",
+      "that scene is selected",
+      "the lighting controller is asked to run the scene matching all five configured choices",
+      "that scene is highlighted"
+    ],
+    "parameters": {
+      "palette": [
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "rainbow",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "RGB",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky",
+        "spooky"
+      ],
+      "order": [
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "sequence",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random",
+        "random"
+      ],
+      "layout": [
+        "together",
+        "together",
+        "together",
+        "together",
+        "mixed",
+        "mixed",
+        "mixed",
+        "mixed",
+        "together",
+        "together",
+        "together",
+        "together",
+        "mixed",
+        "mixed",
+        "mixed",
+        "mixed",
+        "together",
+        "together",
+        "together",
+        "together",
+        "mixed",
+        "mixed",
+        "mixed",
+        "mixed",
+        "together",
+        "together",
+        "together",
+        "together",
+        "mixed",
+        "mixed",
+        "mixed",
+        "mixed",
+        "together",
+        "together",
+        "together",
+        "together",
+        "mixed",
+        "mixed",
+        "mixed",
+        "mixed",
+        "together",
+        "together",
+        "together",
+        "together",
+        "mixed",
+        "mixed",
+        "mixed",
+        "mixed"
+      ],
+      "transition": [
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap",
+        "fade",
+        "fade",
+        "snap",
+        "snap"
+      ],
+      "speed": [
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast",
+        "slow",
+        "fast"
+      ]
+    }
+  },
+  "colour_cycles_002": {
+    "feature": "colour_cycles",
+    "steps": [
+      "a colour-cycle scene omits its palette, order, layout, transition and speed",
+      "that available inactive scene is selected",
+      "it selects rainbow, random, mixed, fade and fast"
+    ],
+    "parameters": {}
+  },
+  "colour_cycles_003": {
+    "feature": "colour_cycles",
+    "steps": [
+      "all five choices use unrecognised values",
+      "that invalid configuration is applied",
+      "it is rejected with an unsupported mixer diagnostic"
+    ],
+    "parameters": {}
+  },
+  "colour_cycles_004": {
+    "feature": "colour_cycles",
+    "steps": [
+      "two configured colour-cycle scenes differ",
+      "the controller reports only one as running",
+      "only that scene is highlighted"
+    ],
+    "parameters": {}
+  },
+  "colour_cycles_005": {
+    "feature": "colour_cycles",
+    "steps": [
+      "two colour-cycle scenes run in independent zones",
+      "one is requested to stop",
+      "the other is not stopped or restarted"
+    ],
+    "parameters": {}
+  },
+  "colour_cycles_006": {
+    "feature": "colour_cycles",
+    "steps": [
+      "an ordinary scene is active in an exclusive layer containing a colour-cycle scene",
+      "the available colour-cycle scene is selected",
+      "the ordinary scene is stopped before the colour-cycle scene is started"
+    ],
+    "parameters": {}
+  },
+  "colour_cycles_007": {
+    "feature": "colour_cycles",
+    "steps": [
+      "a configured colour-cycle scene is unavailable at the controller",
+      "its brightness layer remains available",
+      "it is selected",
+      "it is not started",
+      "a diagnostic identifies the unavailable cycle"
+    ],
+    "parameters": {}
+  },
+  "colour_cycles_008": {
+    "feature": "colour_cycles",
+    "steps": [
+      "a colour-cycle scene is the only active scene in its exclusive layer",
+      "it is selected again",
+      "no lighting or supply action is caused by that selection",
+      "the animation is not restarted"
+    ],
+    "parameters": {}
+  },
+  "colour_cycles_background": {
+    "feature": "colour_cycles",
+    "steps": [
+      "the lighting controller is ready and all lighting supplies are available"
+    ]
+  },
+  "controller_001": {
+    "feature": "controller",
+    "steps": [
+      "all lighting supplies are on and reachable",
+      "the controller becomes connected before available cues are known",
+      "scene controls, layer Off and All off remain disabled"
+    ],
+    "parameters": {}
+  },
+  "controller_002": {
+    "feature": "controller",
+    "steps": [
+      "all lighting supplies are on and reachable",
+      "the connected controller exposes no lighting cues",
+      "scene controls remain disabled"
+    ],
+    "parameters": {}
+  },
+  "controller_003": {
+    "feature": "controller",
+    "steps": [
+      "a scene was available before controller interruption",
+      "the controller recovers with the same named cue in a changed workspace",
+      "the inactive scene is selected with lighting power available",
+      "the current cue is selected successfully"
+    ],
+    "parameters": {}
+  },
+  "controller_004": {
+    "feature": "controller",
+    "steps": [
+      "an exclusive layer had a selected scene before controller interruption",
+      "all lighting supplies are on and reachable",
+      "the controller recovers and that scene is available",
+      "its base, if configured, is started before the selected scene"
+    ],
+    "parameters": {}
+  },
+  "controller_005": {
+    "feature": "controller",
+    "steps": [
+      "an exclusive layer had a selected scene before controller interruption",
+      "a required supply is off",
+      "the controller recovers",
+      "neither that scene nor its base is started"
+    ],
+    "parameters": {}
+  },
+  "controller_006": {
+    "feature": "controller",
+    "steps": [
+      "All off was selected before controller interruption",
+      "the controller recovers",
+      "no scene is restored"
+    ],
+    "parameters": {}
+  },
+  "controller_007": {
+    "feature": "controller",
+    "steps": [
+      "Stage Off was selected before controller interruption",
+      "Hall had a selected exclusive scene",
+      "the controller recovers with lighting power available",
+      "Stage remains off",
+      "Hall's selected scene is restored"
+    ],
+    "parameters": {}
+  },
+  "controller_008": {
+    "feature": "controller",
+    "steps": [
+      "the controller is ready and an exclusive scene is selected",
+      "the application's periodic controller-state check runs",
+      "that check does not start or restart the scene"
+    ],
+    "parameters": {}
+  },
+  "controller_009": {
+    "feature": "controller",
+    "steps": [
+      "the preferred scene stopped at the controller",
+      "the periodic controller-state check completes",
+      "the preferred scene remains selected and is requested again"
+    ],
+    "parameters": {}
+  },
+  "controller_010": {
+    "feature": "controller",
+    "steps": [
+      "a configured scene is available",
+      "the controller reports it as <state>",
+      "its button is <highlight>"
+    ],
+    "parameters": {
+      "state": ["running", "stopped"],
+      "highlight": ["highlighted", "not highlighted"]
+    }
+  },
+  "controller_011": {
+    "feature": "controller",
+    "steps": [
+      "configured scenes have established highlights",
+      "the controller reports an unknown cue running",
+      "those highlights do not change"
+    ],
+    "parameters": {}
+  },
+  "controller_012": {
+    "feature": "controller",
+    "steps": [
+      "a configured scene has an established highlight",
+      "the controller reports an unrecognised status for it",
+      "its highlight remains unchanged"
+    ],
+    "parameters": {}
+  },
+  "controller_013": {
+    "feature": "controller",
+    "steps": [
+      "lighting was available",
+      "contact with the controller is lost",
+      "scene selections cannot start lighting"
+    ],
+    "parameters": {}
+  },
+  "controller_014": {
+    "feature": "controller",
+    "steps": [
+      "contact with the controller is lost",
+      "a scene request is submitted outside the dashboard",
+      "no scene start is requested"
+    ],
+    "parameters": {}
+  },
+  "controller_015": {
+    "feature": "controller",
+    "steps": [
+      "the controller previously exposed several cues",
+      "it reconnects with a different set of cues",
+      "future scene requests use the currently available cues"
+    ],
+    "parameters": {}
+  },
+  "navigation_001": {
+    "feature": "navigation",
+    "steps": [
+      "a valid installation configuration",
+      "the dashboard starts",
+      "Maintenance, PIN entry, Restart confirm, Wake shield and Help are initially hidden"
+    ],
+    "parameters": {}
+  },
+  "navigation_002": {
+    "feature": "navigation",
+    "steps": [
+      "lighting is available",
+      "I select Help",
+      "Help is displayed without a lighting or power action"
+    ],
+    "parameters": {}
+  },
+  "navigation_003": {
+    "feature": "navigation",
+    "steps": [
+      "the controller is unavailable and lighting power is off",
+      "the lighting controls are presented",
+      "Help remains enabled"
+    ],
+    "parameters": {}
+  },
+  "navigation_004": {
+    "feature": "navigation",
+    "steps": [
+      "a nonblank help URL is configured",
+      "Help is opened",
+      "a QR image encodes that URL"
+    ],
+    "parameters": {}
+  },
+  "navigation_005": {
+    "feature": "navigation",
+    "steps": [
+      "no nonblank help URL is configured",
+      "Help is opened",
+      "no QR image is shown"
+    ],
+    "parameters": {}
+  },
+  "navigation_006": {
+    "feature": "navigation",
+    "steps": [
+      "Help is open",
+      "I select Back to Home",
+      "Home is selected and Help is hidden",
+      "no lighting or power action is caused by navigation"
+    ],
+    "parameters": {}
+  },
+  "navigation_007": {
+    "feature": "navigation",
+    "steps": [
+      "Lighting is visible",
+      "controller contact is lost",
+      "Lighting shows an unavailable message",
+      "Home, Sound and Help remain available",
+      "the status bar remains available for maintenance access"
+    ],
+    "parameters": {}
+  },
+  "navigation_008": {
+    "feature": "navigation",
+    "steps": [
+      "a custom unavailable message is configured",
+      "lighting availability is refreshed",
+      "it displays that message"
+    ],
+    "parameters": {}
+  },
+  "navigation_009": {
+    "feature": "navigation",
+    "steps": [
+      "the controller was unavailable",
+      "contact is restored",
+      "lighting availability clears without changing pages"
+    ],
+    "parameters": {}
+  },
+  "navigation_010": {
+    "feature": "navigation",
+    "steps": [
+      "the controller is already connected and Help is open",
+      "its healthy connection status is refreshed",
+      "Help remains selected"
+    ],
+    "parameters": {}
+  },
+  "navigation_011": {
+    "feature": "navigation",
+    "steps": [
+      "the controller is <status>",
+      "the status bar reads \"<summary>\"",
+      "its appearance matches that state"
+    ],
+    "parameters": {
+      "status": ["connected", "disconnected"],
+      "summary": [
+        "OK",
+        "QLC connection unavailable, Lighting controls unavailable"
+      ]
+    }
+  },
+  "operations_001": {
+    "feature": "operations",
+    "steps": [
+      "the controller is <contact>",
+      "application health is checked",
+      "controller health is <health>"
+    ],
+    "parameters": {
+      "contact": ["connected", "disconnected"],
+      "health": ["healthy", "unhealthy"]
+    }
+  },
+  "operations_002": {
+    "feature": "operations",
+    "steps": [
+      "controller contact is healthy",
+      "its last application message was received a long time ago",
+      "health is inspected",
+      "controller health remains healthy",
+      "the elapsed message age is reported"
+    ],
+    "parameters": {}
+  },
+  "operations_003": {
+    "feature": "operations",
+    "steps": [
+      "no controller application message has been received",
+      "health is inspected",
+      "last-message age is reported as unknown"
+    ],
+    "parameters": {}
+  },
+  "operations_004": {
+    "feature": "operations",
+    "steps": [
+      "controller contact is healthy",
+      "lighting supplies are intentionally off",
+      "application health is checked",
+      "controller health remains healthy"
+    ],
+    "parameters": {}
+  },
+  "operations_005": {
+    "feature": "operations",
+    "steps": [
+      "named supplies have different desired, confirmed and availability states",
+      "application health is inspected",
+      "each supply's desired output, confirmed output, reachability, transition status and last-seen time are reported"
+    ],
+    "parameters": {}
+  },
+  "operations_006": {
+    "feature": "operations",
+    "steps": [
+      "no supply is configured",
+      "application health is inspected",
+      "no supply entries are reported"
+    ],
+    "parameters": {}
+  },
+  "operations_007": {
+    "feature": "operations",
+    "steps": [
+      "no remote-monitoring destination is configured",
+      "monitoring configuration is applied",
+      "no remote monitoring ping is scheduled"
+    ],
+    "parameters": {}
+  },
+  "operations_008": {
+    "feature": "operations",
+    "steps": [
+      "remote monitoring is enabled",
+      "panel and controller health both succeed",
+      "monitoring is due",
+      "the configured remote monitor receives an OK body on every scheduled run"
+    ],
+    "parameters": {}
+  },
+  "operations_009": {
+    "feature": "operations",
+    "steps": [
+      "remote monitoring is enabled",
+      "<failure>",
+      "monitoring is due",
+      "the configured remote monitor receives a newline-delimited list of failed checks"
+    ],
+    "parameters": {
+      "failure": [
+        "panel health fails",
+        "controller health fails",
+        "panel and controller health fail"
+      ]
+    }
+  },
+  "operations_010": {
+    "feature": "operations",
+    "steps": [
+      "dashboard mode is active and its kiosk and browser are healthy",
+      "controller contact is lost",
+      "panel and show health are checked",
+      "panel health succeeds and show health fails"
+    ],
+    "parameters": {}
+  },
+  "operations_011": {
+    "feature": "operations",
+    "steps": [
+      "dashboard mode is active",
+      "lighting mode changes to programming",
+      "the programming workspace replaces live lighting operation",
+      "the dashboard service and kiosk remain running",
+      "idle blanking remains enabled"
+    ],
+    "parameters": {}
+  },
+  "operations_012": {
+    "feature": "operations",
+    "steps": [
+      "lighting mode is programming and screen mode is desktop",
+      "lighting mode changes to run",
+      "live lighting operation replaces the programming workspace",
+      "screen mode stays desktop with blanking paused"
+    ],
+    "parameters": {}
+  },
+  "operations_013": {
+    "feature": "operations",
+    "steps": [
+      "lighting mode is programming",
+      "screen mode changes between desktop and dashboard",
+      "lighting remains in programming mode"
+    ],
+    "parameters": {}
+  },
+  "operations_014": {
+    "feature": "operations",
+    "steps": [
+      "a programming workspace is active",
+      "lighting-service deployment configuration is updated",
+      "live lighting operation is not automatically restarted"
+    ],
+    "parameters": {}
+  },
+  "operations_015": {
+    "feature": "operations",
+    "steps": [
+      "the mode command is invoked without arguments",
+      "usage explains independent lighting run or program and screen dashboard or desktop choices"
+    ],
+    "parameters": {}
+  },
+  "configuration_001": {
+    "feature": "configuration",
+    "steps": [
+      "an installation has at least one valid zone with brightness and colour",
+      "its configuration is applied",
+      "the configured zones are available to the operator"
+    ],
+    "parameters": {}
+  },
+  "configuration_002": {
+    "feature": "configuration",
+    "steps": [
+      "an otherwise valid installation configuration",
+      "it contains <problem>",
+      "it is applied",
+      "it is rejected with a diagnostic identifying the problem"
+    ],
+    "parameters": {
+      "problem": [
+        "no zones",
+        "no brightness options",
+        "a zone without an identity",
+        "a zone without a label",
+        "duplicate zone identities",
+        "an option without an identity",
+        "an option without a label",
+        "duplicate option identities",
+        "an unknown default colour",
+        "a colour with two types",
+        "a zone without a fixture group",
+        "a supply without an identity",
+        "a supply without a label",
+        "two supplies sharing an identity",
+        "two supplies sharing a device address",
+        "a noninteger heartbeat interval",
+        "a heartbeat interval below one second"
+      ]
+    }
+  },
+  "configuration_003": {
+    "feature": "configuration",
+    "steps": [
+      "a valid configuration has been applied",
+      "an invalid replacement is proposed",
+      "the replacement is rejected",
+      "the previous configuration remains available"
+    ],
+    "parameters": {}
+  },
+  "configuration_004": {
+    "feature": "configuration",
+    "steps": [
+      "a zone omits its default colour",
+      "the configuration is applied",
+      "its default colour is white",
+      "its generated stop control is labelled \"Off\""
+    ],
+    "parameters": {}
+  },
+  "configuration_005": {
+    "feature": "configuration",
+    "steps": [
+      "a mixer omits its default choices",
+      "the configuration is applied",
+      "it uses the standard mixer defaults"
+    ],
+    "parameters": {}
+  },
+  "configuration_006": {
+    "feature": "configuration",
+    "steps": [
+      "zones and brightness levels are listed in a chosen order",
+      "Lighting is displayed",
+      "zones follow that order",
+      "brightness controls follow ascending brightness with Off first"
+    ],
+    "parameters": {}
+  },
+  "configuration_007": {
+    "feature": "configuration",
+    "steps": [
+      "a zone is omitted from configuration",
+      "Lighting is displayed",
+      "that zone and its controls are absent",
+      "other zones remain available"
+    ],
+    "parameters": {}
+  },
+  "configuration_008": {
+    "feature": "configuration",
+    "steps": [
+      "installation settings specify a maintenance PIN and named supplies",
+      "the configuration is applied",
+      "maintenance uses the configured PIN",
+      "the configured supplies appear in Power"
+    ],
+    "parameters": {}
+  },
+  "configuration_009": {
+    "feature": "configuration",
+    "steps": [
+      "a supply omits its lighting role and heartbeat interval",
+      "the configuration is applied",
+      "it gates lighting and is reasserted every 30 seconds"
+    ],
+    "parameters": {}
+  },
+  "configuration_010": {
+    "feature": "configuration",
+    "steps": [
+      "a supply is configured as independent with a 30-second heartbeat interval",
+      "the configuration is applied",
+      "it does not gate lighting",
+      "its state is reasserted every 30 seconds while reachable"
+    ],
+    "parameters": {}
+  },
+  "configuration_011": {
+    "feature": "configuration",
+    "steps": [
+      "the configuration overrides only the Help button colour",
+      "the dashboard is displayed",
+      "Help uses that colour",
+      "other unspecified appearance settings retain their defaults"
+    ],
+    "parameters": {}
+  },
+  "configuration_012": {
+    "feature": "configuration",
+    "steps": [
+      "the shared style defines selected and unselected colours",
+      "it changes between those states",
+      "its button uses the corresponding shared colour"
+    ],
+    "parameters": {}
+  },
+  "configuration_013": {
+    "feature": "configuration",
+    "steps": [
+      "custom zone titles and brightness labels",
+      "Lighting is displayed",
+      "those configured labels are used"
+    ],
+    "parameters": {}
+  },
+  "configuration_014": {
+    "feature": "configuration",
+    "steps": [
+      "the help URL and unavailable message have surrounding whitespace",
+      "those settings are used",
+      "surrounding whitespace is removed"
+    ],
+    "parameters": {}
+  },
+  "configuration_015": {
+    "feature": "configuration",
+    "steps": [
+      "no nonblank unavailable message is configured",
+      "lighting becomes unavailable",
+      "the standard unavailable message is displayed"
+    ],
+    "parameters": {}
+  },
+  "maintenance_001": {
+    "feature": "maintenance",
+    "steps": [
+      "PIN entry is closed",
+      "I continuously hold the status bar for five seconds",
+      "PIN entry opens empty",
+      "further holds cannot open another PIN entry while it remains open"
+    ],
+    "parameters": {}
+  },
+  "maintenance_002": {
+    "feature": "maintenance",
+    "steps": [
+      "PIN entry is closed",
+      "I hold the status bar for less than five seconds and <interruption>",
+      "PIN entry does not open"
+    ],
+    "parameters": {
+      "interruption": [
+        "release the pointer",
+        "leave the bar",
+        "cancel the pointer"
+      ]
+    }
+  },
+  "maintenance_003": {
+    "feature": "maintenance",
+    "steps": [
+      "PIN entry is open",
+      "another maintenance-open gesture occurs",
+      "only the existing PIN dialog remains"
+    ],
+    "parameters": {}
+  },
+  "maintenance_004": {
+    "feature": "maintenance",
+    "steps": [
+      "a maintenance-open gesture was accepted and its dialog has since closed",
+      "another open gesture occurs less than 1.5 seconds after the first",
+      "PIN entry is not reopened"
+    ],
+    "parameters": {}
+  },
+  "maintenance_005": {
+    "feature": "maintenance",
+    "steps": [
+      "PIN entry is open",
+      "I enter four digits",
+      "four masking dots are displayed rather than the digits"
+    ],
+    "parameters": {}
+  },
+  "maintenance_006": {
+    "feature": "maintenance",
+    "steps": [
+      "eight digits have been entered",
+      "I press another digit",
+      "the entered PIN remains eight digits"
+    ],
+    "parameters": {}
+  },
+  "maintenance_007": {
+    "feature": "maintenance",
+    "steps": [
+      "digits have been entered",
+      "I select Clear",
+      "entry is empty and reads \"Enter PIN\""
+    ],
+    "parameters": {}
+  },
+  "maintenance_008": {
+    "feature": "maintenance",
+    "steps": [
+      "PIN entry is empty",
+      "I select OK",
+      "Maintenance is not opened",
+      "PIN entry remains open"
+    ],
+    "parameters": {}
+  },
+  "maintenance_009": {
+    "feature": "maintenance",
+    "steps": [
+      "a maintenance PIN is configured",
+      "I submit the matching PIN",
+      "Maintenance is selected and PIN entry is hidden",
+      "the entered PIN is cleared",
+      "status-bar holds are enabled again"
+    ],
+    "parameters": {}
+  },
+  "maintenance_010": {
+    "feature": "maintenance",
+    "steps": [
+      "a maintenance PIN is configured",
+      "I submit an incorrect nonempty PIN",
+      "Home is selected and PIN entry is hidden",
+      "Maintenance is not opened",
+      "the entered PIN is cleared and holds are enabled again"
+    ],
+    "parameters": {}
+  },
+  "maintenance_011": {
+    "feature": "maintenance",
+    "steps": [
+      "no maintenance PIN is configured",
+      "a nonempty PIN is submitted",
+      "Maintenance is not opened",
+      "a missing-PIN diagnostic is reported"
+    ],
+    "parameters": {}
+  },
+  "maintenance_012": {
+    "feature": "maintenance",
+    "steps": [
+      "PIN entry contains digits",
+      "I select Cancel",
+      "Home is selected and PIN entry is hidden",
+      "the entered PIN is cleared and holds are enabled again"
+    ],
+    "parameters": {}
+  },
+  "maintenance_013": {
+    "feature": "maintenance",
+    "steps": [
+      "the configured maintenance PIN has surrounding whitespace",
+      "the same digits are submitted with surrounding whitespace",
+      "Maintenance is opened"
+    ],
+    "parameters": {}
+  },
+  "maintenance_014": {
+    "feature": "maintenance",
+    "steps": [
+      "current host information is available",
+      "Maintenance refreshes its information",
+      "the supplied uptime and IP address are displayed"
+    ],
+    "parameters": {}
+  },
+  "maintenance_015": {
+    "feature": "maintenance",
+    "steps": [
+      "host information cannot be interpreted",
+      "Maintenance displays it",
+      "uptime and IP address are both \"unknown\""
+    ],
+    "parameters": {}
+  },
+  "maintenance_016": {
+    "feature": "maintenance",
+    "steps": [
+      "host information has no uptime or IP address",
+      "Maintenance displays it",
+      "each missing value is shown as \"unknown\""
+    ],
+    "parameters": {}
+  },
+  "maintenance_017": {
+    "feature": "maintenance",
+    "steps": [
+      "Maintenance is open",
+      "I select Restart system",
+      "restart confirmation is shown with an outage warning",
+      "the system has not been requested to restart"
+    ],
+    "parameters": {}
+  },
+  "maintenance_018": {
+    "feature": "maintenance",
+    "steps": [
+      "restart confirmation is open",
+      "I select Cancel",
+      "Maintenance is selected",
+      "no system restart is requested"
+    ],
+    "parameters": {}
+  },
+  "maintenance_019": {
+    "feature": "maintenance",
+    "steps": [
+      "restart confirmation is open",
+      "I select Reboot now",
+      "a system restart is requested"
+    ],
+    "parameters": {}
+  },
+  "maintenance_020": {
+    "feature": "maintenance",
+    "steps": [
+      "Maintenance is open",
+      "I select Back to Home",
+      "Home is selected and Maintenance is hidden"
+    ],
+    "parameters": {}
+  },
+  "maintenance_021": {
+    "feature": "maintenance",
+    "steps": [
+      "Maintenance is open",
+      "the channel and music test choices are shown"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_001": {
+    "feature": "power_recovery",
+    "steps": [
+      "a supply is confirmed on",
+      "it is requested to turn off",
+      "its desired output is off",
+      "its confirmed output remains on until fresh confirmation arrives"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_002": {
+    "feature": "power_recovery",
+    "steps": [
+      "a supply is Powering off",
+      "fresh evidence confirms its output off",
+      "lighting shutdown sequencing is complete",
+      "it is reachable and settled off"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_003": {
+    "feature": "power_recovery",
+    "steps": [
+      "a supply has desired off",
+      "fresh evidence confirms output on",
+      "desired output remains off",
+      "the discrepancy is corrected by subsequent power assertion"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_004": {
+    "feature": "power_recovery",
+    "steps": [
+      "a supply has freshly confirmed off",
+      "older evidence claims it is on",
+      "its confirmed output remains off"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_005": {
+    "feature": "power_recovery",
+    "steps": [
+      "a supply has an accepted output confirmation",
+      "the same confirmation is delivered again",
+      "it does not extend the period for which contact is considered current"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_006": {
+    "feature": "power_recovery",
+    "steps": [
+      "contact was lost and then re-established with fresh output evidence",
+      "delayed evidence from the previous contact arrives",
+      "the new confirmed output remains authoritative"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_007": {
+    "feature": "power_recovery",
+    "steps": [
+      "a supply is unreachable",
+      "it announces availability without fresh output confirmation",
+      "it is not treated as confirmed on or off",
+      "lighting controls remain gated"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_008": {
+    "feature": "power_recovery",
+    "steps": [
+      "several supplies have confirmed outputs and desired states",
+      "shared communication with them fails",
+      "all are unavailable",
+      "their last confirmed outputs and desired states are preserved"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_009": {
+    "feature": "power_recovery",
+    "steps": [
+      "shared communication has recovered after an outage",
+      "a supply has not yet provided fresh output confirmation",
+      "that supply remains unavailable"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_010": {
+    "feature": "power_recovery",
+    "steps": [
+      "a supply has a 60-second assertion interval",
+      "more than 120 seconds pass without fresh output evidence",
+      "it becomes unavailable without assuming its output off"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_011": {
+    "feature": "power_recovery",
+    "steps": [
+      "a reachable lighting supply is desired off",
+      "lighting stop requests are still waiting to be sent",
+      "power assertion is due",
+      "it does not request that supply off before those stop requests are sent"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_012": {
+    "feature": "power_recovery",
+    "steps": [
+      "a newly started application desires lighting power off",
+      "a supply freshly confirms on",
+      "the controller is ready",
+      "the desired state is reconciled",
+      "all available lighting cues are requested to stop before that supply is requested off"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_013": {
+    "feature": "power_recovery",
+    "steps": [
+      "lighting power is desired off but confirmed on",
+      "the connected controller's available cues are not known",
+      "periodic assertion is due",
+      "the supply may be requested to stay on while lighting shutdown is arranged",
+      "desired power remains off"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_014": {
+    "feature": "power_recovery",
+    "steps": [
+      "a lighting shutdown is underway",
+      "the connected controller loses its available-cue information before the off request",
+      "the supply is not requested off until stop requests can be arranged using current cues"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_015": {
+    "feature": "power_recovery",
+    "steps": [
+      "desired lighting power is off and confirmed power is on",
+      "an application component restarts before a shutdown request completes",
+      "control resumes with current controller and supply information",
+      "fresh lighting stop requests precede the supply off request",
+      "the original desired output remains off"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_016": {
+    "feature": "power_recovery",
+    "steps": [
+      "an interrupted lighting shutdown has been replaced with a new shutdown attempt",
+      "delayed work from the earlier attempt completes",
+      "it cannot request supply off ahead of the newer attempt's lighting stops"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_017": {
+    "feature": "power_recovery",
+    "steps": [
+      "two lighting supplies have interrupted shutdown attempts",
+      "control resumes",
+      "each supply is requested off only after its required lighting stop requests"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_018": {
+    "feature": "power_recovery",
+    "steps": [
+      "an independent supply is desired off but confirmed on",
+      "it is reconciled",
+      "it is requested off without changing active lighting"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_019": {
+    "feature": "power_recovery",
+    "steps": [
+      "an unreachable supply's desired state was changed to on by an operator retry",
+      "fresh contact is re-established",
+      "the supply is requested on according to the current desired state",
+      "an obsolete off request is not replayed"
+    ],
+    "parameters": {}
+  },
+  "power_recovery_020": {
+    "feature": "power_recovery",
+    "steps": [
+      "power was previously requested on and later desired off",
+      "communication recovers after an outage",
+      "the obsolete on request is not replayed"
+    ],
+    "parameters": {}
+  },
+  "power_001": {
+    "feature": "power",
+    "steps": [
+      "no supply is configured",
+      "the lighting controller is ready",
+      "Lighting is displayed",
+      "no Power section is shown",
+      "lighting is not gated by supply state"
+    ],
+    "parameters": {}
+  },
+  "power_002": {
+    "feature": "power",
+    "steps": [
+      "named supplies are configured",
+      "Lighting is displayed",
+      "Power is the first section",
+      "each supply has its own button in configuration order"
+    ],
+    "parameters": {}
+  },
+  "power_003": {
+    "feature": "power",
+    "steps": [
+      "a reachable lighting supply is settled off",
+      "I select its Turn power on control",
+      "its desired power becomes on",
+      "it is requested to turn on",
+      "no lighting scene is started"
+    ],
+    "parameters": {}
+  },
+  "power_004": {
+    "feature": "power",
+    "steps": [
+      "the controller is ready",
+      "a lighting supply has been asked to turn on but is still confirmed off",
+      "Lighting is displayed",
+      "scene, layer Off and All off controls are disabled",
+      "that supply's toggle is disabled",
+      "Help is enabled"
+    ],
+    "parameters": {}
+  },
+  "power_005": {
+    "feature": "power",
+    "steps": [
+      "the controller is ready",
+      "all other lighting supplies are on, reachable and settled",
+      "the remaining supply confirms the requested on state",
+      "scene, layer Off and All off controls become enabled"
+    ],
+    "parameters": {}
+  },
+  "power_006": {
+    "feature": "power",
+    "steps": [
+      "the controller is ready",
+      "a reachable lighting supply is settled on",
+      "I select its Turn power off control",
+      "all available controller cues are requested to stop before the supply is requested off",
+      "scene controls are disabled immediately"
+    ],
+    "parameters": {}
+  },
+  "power_007": {
+    "feature": "power",
+    "steps": [
+      "the controller is ready and a lighting supply is on",
+      "power off is selected",
+      "stop requests have been sent but the controller has not confirmed completion",
+      "the supply can be requested off after those stop requests"
+    ],
+    "parameters": {}
+  },
+  "power_008": {
+    "feature": "power",
+    "steps": [
+      "the lighting controller is unavailable",
+      "a reachable lighting supply is settled on",
+      "an off selection is submitted for that supply",
+      "the supply is requested off without a controller stop request"
+    ],
+    "parameters": {}
+  },
+  "power_009": {
+    "feature": "power",
+    "steps": [
+      "a lighting supply is on",
+      "the controller is connected but available cues are not yet known",
+      "an off selection is submitted",
+      "the supply is not requested off by that selection",
+      "its toggle remains disabled"
+    ],
+    "parameters": {}
+  },
+  "power_010": {
+    "feature": "power",
+    "steps": [
+      "a reachable lighting supply is settled off",
+      "controller cues are not yet known",
+      "I select Turn power on",
+      "that supply is requested on"
+    ],
+    "parameters": {}
+  },
+  "power_011": {
+    "feature": "power",
+    "steps": [
+      "a supply is unreachable",
+      "its Power control is displayed",
+      "it is labelled Unreachable with the standard disabled grey style",
+      "its desired power is preserved",
+      "its last confirmed output is preserved"
+    ],
+    "parameters": {}
+  },
+  "power_012": {
+    "feature": "power",
+    "steps": [
+      "a lighting supply was confirmed on",
+      "contact with it is lost",
+      "its last confirmed output remains on",
+      "its desired output is preserved",
+      "scene controls become disabled"
+    ],
+    "parameters": {}
+  },
+  "power_013": {
+    "feature": "power",
+    "steps": [
+      "one configured supply has <state>",
+      "its button is displayed",
+      "it is labelled \"<label>\"",
+      "its colour communicates <colour>"
+    ],
+    "parameters": {
+      "state": [
+        "reachable, desired on, confirmed on",
+        "reachable, desired off, confirmed off",
+        "reachable, desired on, confirmed off",
+        "reachable, desired off, confirmed on",
+        "unreachable, last confirmed on",
+        "unreachable, last confirmed off",
+        "reachable, output not confirmed"
+      ],
+      "label": [
+        "Turn power off",
+        "Turn power on",
+        "Powering on",
+        "Powering off",
+        "Unreachable",
+        "Unreachable",
+        "Unknown"
+      ],
+      "colour": [
+        "red",
+        "green",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral",
+        "neutral"
+      ]
+    }
+  },
+  "power_014": {
+    "feature": "power",
+    "steps": [
+      "the controller is ready",
+      "at least one required lighting supply is off",
+      "a scene start is requested outside the dashboard",
+      "neither the scene nor its base is requested to start"
+    ],
+    "parameters": {}
+  },
+  "power_015": {
+    "feature": "power",
+    "steps": [
+      "the controller is ready",
+      "a required lighting supply is off",
+      "a configured scene is requested to stop outside the dashboard",
+      "that scene is requested to stop"
+    ],
+    "parameters": {}
+  },
+  "power_016": {
+    "feature": "power",
+    "steps": [
+      "a power request names an unconfigured supply",
+      "no configured supply or lighting cue is changed"
+    ],
+    "parameters": {}
+  },
+  "power_017": {
+    "feature": "power",
+    "steps": [
+      "two lighting supplies are required",
+      "one is on, reachable and settled",
+      "the other is off, unreachable or changing state",
+      "shared scene controls are disabled"
+    ],
+    "parameters": {}
+  },
+  "power_018": {
+    "feature": "power",
+    "steps": [
+      "the controller is ready and all required lighting supplies are available",
+      "an independent supply is off or unreachable",
+      "scene controls remain enabled"
+    ],
+    "parameters": {}
+  },
+  "power_019": {
+    "feature": "power",
+    "steps": [
+      "scenes are active and an independent supply is on and reachable",
+      "the independent supply is turned off",
+      "no lighting scene is stopped or restarted",
+      "scene selections remain unchanged"
+    ],
+    "parameters": {}
+  },
+  "power_020": {
+    "feature": "power",
+    "steps": [
+      "supplies labelled \"Stage supply\" and \"Hall supply\" are both settled on",
+      "Power is displayed",
+      "buttons read \"Stage supply: Turn power off\" and \"Hall supply: Turn power off\""
+    ],
+    "parameters": {}
+  },
+  "power_021": {
+    "feature": "power",
+    "steps": [
+      "two reachable supplies",
+      "one is toggled or confirms a changed output",
+      "the other supply's desired and confirmed outputs are unchanged"
+    ],
+    "parameters": {}
+  },
+  "power_022": {
+    "feature": "power",
+    "steps": [
+      "a supply is reachable but its output is not confirmed",
+      "its Power control is displayed",
+      "it is labelled Unknown and cannot be selected"
+    ],
+    "parameters": {}
+  },
+  "power_023": {
+    "feature": "power",
+    "steps": [
+      "a reachable supply has desired off and confirmed on",
+      "its status is displayed",
+      "it remains Powering off with its toggle disabled",
+      "it is not presented as settled off"
+    ],
+    "parameters": {}
+  },
+  "display_001": {
+    "feature": "display",
+    "steps": [
+      "wake shielding is enabled",
+      "display blanking is requested",
+      "the black wake shield covers the dashboard"
+    ],
+    "parameters": {}
+  },
+  "display_002": {
+    "feature": "display",
+    "steps": [
+      "the wake shield is visible",
+      "display resume is requested",
+      "the shield is hidden and Home is selected"
+    ],
+    "parameters": {}
+  },
+  "display_003": {
+    "feature": "display",
+    "steps": [
+      "the shield covers the display over a scene button",
+      "I touch that position",
+      "the shield is dismissed and Home is selected",
+      "that touch does not select a sub-page or cause a lighting or supply action"
+    ],
+    "parameters": {}
+  },
+  "display_004": {
+    "feature": "display",
+    "steps": [
+      "the wake shield is visible",
+      "I touch the status-bar position",
+      "the shield receives that touch",
+      "maintenance PIN entry does not open"
+    ],
+    "parameters": {}
+  },
+  "display_005": {
+    "feature": "display",
+    "steps": [
+      "dashboard mode is active and blanking is enabled",
+      "the configured idle interval passes without input",
+      "display blanking occurs"
+    ],
+    "parameters": {}
+  },
+  "display_006": {
+    "feature": "display",
+    "steps": [
+      "wake shielding is disabled",
+      "the display blanks",
+      "no dashboard wake shield is shown"
+    ],
+    "parameters": {}
+  },
+  "display_007": {
+    "feature": "display",
+    "steps": [
+      "panel power-off is disabled and wake shielding is enabled",
+      "the display blanks",
+      "the wake shield is shown and panel power remains on"
+    ],
+    "parameters": {}
+  },
+  "display_008": {
+    "feature": "display",
+    "steps": [
+      "dashboard mode is active",
+      "screen mode changes to desktop",
+      "the kiosk closes and idle blanking pauses"
+    ],
+    "parameters": {}
+  },
+  "display_009": {
+    "feature": "display",
+    "steps": [
+      "desktop mode is active with blanking paused",
+      "screen mode changes to dashboard",
+      "the kiosk opens and idle blanking resumes"
+    ],
+    "parameters": {}
+  },
+  "display_010": {
+    "feature": "display",
+    "steps": [
+      "dashboard mode is active and the panel is healthy",
+      "idle blanking has stopped unexpectedly",
+      "the configured recovery interval passes",
+      "idle blanking is restored"
+    ],
+    "parameters": {}
+  },
+  "display_011": {
+    "feature": "display",
+    "steps": [
+      "dashboard mode is active and the panel is already blanked",
+      "blanking health is checked",
+      "the panel is not woken merely by that check"
+    ],
+    "parameters": {}
+  },
+  "display_012": {
+    "feature": "display",
+    "steps": [
+      "desktop mode is active",
+      "blanking health is checked",
+      "blanking remains paused"
+    ],
+    "parameters": {}
+  },
+  "display_013": {
+    "feature": "display",
+    "steps": [
+      "the display is blanked with the shield over a scene button",
+      "the first wake touch completes <timing> the panel wakes",
+      "panel power is restored and Home remains selected",
+      "that touch does not select a sub-page or cause a lighting or supply action"
+    ],
+    "parameters": {
+      "timing": ["before", "after"]
+    }
+  },
+  "touchscreen_001": {
+    "feature": "touchscreen",
+    "steps": [
+      "\"<page>\" is displayed",
+      "its content is not clipped by fixed containers",
+      "every page except Maintenance, System checks and Restart confirm fits above the status bar without scrolling",
+      "actionable controls can be reached"
+    ],
+    "parameters": {
+      "page": [
+        "Home",
+        "Sound",
+        "Lighting",
+        "Help",
+        "PIN entry",
+        "Maintenance",
+        "System checks",
+        "Restart confirm",
+        "Lighting unavailable",
+        "Wake shield"
+      ]
+    }
+  },
+  "touchscreen_002": {
+    "feature": "touchscreen",
+    "steps": [
+      "enough visible scenes to exceed the viewport",
+      "Lighting is displayed",
+      "the viewport check reports overflowing content"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_003": {
+    "feature": "touchscreen",
+    "steps": [
+      "a dashboard page is displayed",
+      "no dashboard sidebar or app bar is shown"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_004": {
+    "feature": "touchscreen",
+    "steps": [
+      "scene controls or the status bar are held or tapped",
+      "their text is not selected"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_005": {
+    "feature": "touchscreen",
+    "steps": [
+      "a scene control is disabled by controller or power availability",
+      "I tap it",
+      "no scene start is requested"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_006": {
+    "feature": "touchscreen",
+    "steps": [
+      "a configured scene changes from inactive to running",
+      "its button is refreshed",
+      "its appearance changes from the configured inactive style to the active style"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_007": {
+    "feature": "touchscreen",
+    "steps": [
+      "a help URL is configured",
+      "Help is displayed",
+      "the QR image fits within the page width without clipping"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_008": {
+    "feature": "touchscreen",
+    "steps": [
+      "a status-bar hold is in progress",
+      "that status bar is removed from the displayed interface",
+      "the abandoned hold cannot later open PIN entry"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_background": {
+    "feature": "touchscreen",
+    "steps": [
+      "the touchscreen viewport is 720 pixels wide and 1280 pixels high"
+    ]
+  },
+  "lighting_001": {
+    "feature": "lighting",
+    "steps": [
+      "no Stage scene is active",
+      "I select \"Full on\"",
+      "\"Full on\" is requested and highlighted"
+    ],
+    "parameters": {}
+  },
+  "lighting_002": {
+    "feature": "lighting",
+    "steps": [
+      "\"Full on\" is active in Stage",
+      "I select \"Half on\"",
+      "\"Full on\" is stopped before \"Half on\" is started",
+      "only \"Half on\" is highlighted in Stage"
+    ],
+    "parameters": {}
+  },
+  "lighting_003": {
+    "feature": "lighting",
+    "steps": [
+      "\"Full on\" is the only active scene in Stage",
+      "I select \"Full on\" again",
+      "that selection causes no lighting or power action",
+      "the highlights remain unchanged"
+    ],
+    "parameters": {}
+  },
+  "lighting_004": {
+    "feature": "lighting",
+    "steps": [
+      "Stage has a running base lighting cue",
+      "\"Full on\" is its only active scene",
+      "I select \"Full on\" again",
+      "neither the scene nor its base is restarted",
+      "other layers are unaffected"
+    ],
+    "parameters": {}
+  },
+  "lighting_005": {
+    "feature": "lighting",
+    "steps": [
+      "\"Full on\" was selected and then Stage was turned off",
+      "I select \"Full on\"",
+      "\"Full on\" is started and highlighted"
+    ],
+    "parameters": {}
+  },
+  "lighting_006": {
+    "feature": "lighting",
+    "steps": [
+      "\"Full on\" is active in Stage",
+      "a scene is active in Hall",
+      "I select \"Half on\"",
+      "the Hall scene is not stopped or restarted",
+      "its highlight remains unchanged"
+    ],
+    "parameters": {}
+  },
+  "lighting_007": {
+    "feature": "lighting",
+    "steps": [
+      "Hall permits one colour scene at a time",
+      "one Hall scene is active",
+      "I select a different Hall scene",
+      "the second scene is started",
+      "the first scene is stopped"
+    ],
+    "parameters": {}
+  },
+  "lighting_008": {
+    "feature": "lighting",
+    "steps": [
+      "Stage has an available White colour cue",
+      "no Stage scene is active",
+      "I select \"Full on\"",
+      "the brightness and White layers are started"
+    ],
+    "parameters": {}
+  },
+  "lighting_009": {
+    "feature": "lighting",
+    "steps": [
+      "Stage requires an unavailable White colour cue",
+      "I select \"Full on\"",
+      "\"Full on\" is not started",
+      "a diagnostic identifies the unavailable White colour cue"
+    ],
+    "parameters": {}
+  },
+  "lighting_010": {
+    "feature": "lighting",
+    "steps": [
+      "\"Full on\" refers to an unavailable lighting cue",
+      "Stage has no base or active scenes",
+      "I request \"Full on\"",
+      "it is not started",
+      "a diagnostic identifies the unavailable cue"
+    ],
+    "parameters": {}
+  },
+  "lighting_011": {
+    "feature": "lighting",
+    "steps": [
+      "\"Full on\" and the Stage base are active",
+      "I request that \"Full on\" stop",
+      "\"Full on\" is stopped",
+      "the Stage base is left running",
+      "\"Full on\" will not be restored after controller recovery"
+    ],
+    "parameters": {}
+  },
+  "lighting_012": {
+    "feature": "lighting",
+    "steps": [
+      "\"Full on\" and the Stage base are active",
+      "I select Off for Stage",
+      "Stage's configured scenes and base are stopped",
+      "Stage scenes will not be restored after controller recovery",
+      "other layers are unaffected"
+    ],
+    "parameters": {}
+  },
+  "lighting_013": {
+    "feature": "lighting",
+    "steps": [
+      "lighting is active in several layers",
+      "an available controller cue is not represented on the dashboard",
+      "I select \"All off\"",
+      "every available controller cue is requested to stop",
+      "no scenes will be restored after controller recovery",
+      "no supply power change is requested"
+    ],
+    "parameters": {}
+  },
+  "lighting_014": {
+    "feature": "lighting",
+    "steps": [
+      "an unknown scene is requested",
+      "no lighting change is requested",
+      "a scene-not-found diagnostic is reported"
+    ],
+    "parameters": {}
+  },
+  "lighting_015": {
+    "feature": "lighting",
+    "steps": [
+      "an unknown layer is requested to stop",
+      "no lighting change is requested",
+      "an unknown-layer diagnostic is reported"
+    ],
+    "parameters": {}
+  },
+  "lighting_016": {
+    "feature": "lighting",
+    "steps": [
+      "\"Full on\" has identity \"stage-full\" and lighting cue \"Stagebox stage brightness full\"",
+      "a scene request identifies it by \"<reference>\"",
+      "the request selects \"Full on\""
+    ],
+    "parameters": {
+      "reference": ["stage-full", "Full on", "Stagebox stage brightness full"]
+    }
+  },
+  "lighting_017": {
+    "feature": "lighting",
+    "steps": [
+      "the controller calls a cue \"STAGEBOX STAGE BRIGHTNESS FULL\"",
+      "the configured scene references \"Stagebox stage brightness full\"",
+      "that scene is selected",
+      "the available cue is requested to start"
+    ],
+    "parameters": {}
+  },
+  "lighting_018": {
+    "feature": "lighting",
+    "steps": [
+      "an unsupported lighting action is requested",
+      "no lighting change is requested",
+      "an unsupported-action diagnostic is reported"
+    ],
+    "parameters": {}
+  },
+  "lighting_019": {
+    "feature": "lighting",
+    "steps": [
+      "an empty lighting request is submitted",
+      "no lighting change is requested"
+    ],
+    "parameters": {}
+  },
+  "lighting_background": {
+    "feature": "lighting",
+    "steps": [
+      "the lighting controller is ready and all lighting supplies are on and reachable",
+      "Stage is an exclusive layer containing \"Full on\" and \"Half on\"",
+      "both scenes are available"
+    ]
+  },
+  "heartbeat_001": {
+    "feature": "heartbeat",
+    "steps": [
+      "a reachable independent supply has desired <desired> and confirmed <confirmed>",
+      "its assertion interval expires",
+      "it is requested to be <desired>",
+      "its confirmed output is not changed merely by that request"
+    ],
+    "parameters": {
+      "desired": ["on", "on", "off", "off"],
+      "confirmed": ["on", "off", "off", "on"]
+    }
+  },
+  "heartbeat_002": {
+    "feature": "heartbeat",
+    "steps": [
+      "a reachable supply is Powering on",
+      "its next assertion interval expires without matching confirmation",
+      "its desired on state is reasserted"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_003": {
+    "feature": "heartbeat",
+    "steps": [
+      "a lighting supply is desired off and confirmed on",
+      "its lighting stop requests have not all been sent",
+      "an assertion is due",
+      "an on assertion may maintain the supply",
+      "no off assertion bypasses lighting shutdown"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_004": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is unavailable with desired on",
+      "its assertion interval expires",
+      "no power action is sent to it",
+      "its desired output remains on"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_005": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply became unavailable before an assertion was due",
+      "contact recovers with fresh output evidence",
+      "its due assertion uses its current desired state",
+      "later assertions follow its configured interval"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_006": {
+    "feature": "heartbeat",
+    "steps": [
+      "a configured supply and a newly started application",
+      "fresh output evidence makes the supply available",
+      "the application reconciles that supply towards off"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_007": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply's independent fail-safe is active",
+      "it receives a valid current on assertion",
+      "on is requested",
+      "the fail-safe deadline is renewed"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_008": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply's independent fail-safe is active",
+      "it receives a valid current off assertion",
+      "off is requested",
+      "the fail-safe deadline is renewed"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_009": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is on with a 60-second expected interval and a five-interval expiry",
+      "300 seconds pass without a valid assertion",
+      "the supply's local fail-safe requests off on its next check"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_010": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is on and received a valid assertion less than the expiry period ago",
+      "the fail-safe checks the deadline",
+      "it does not request off for missed assertions"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_011": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is on and its independent fail-safe is active",
+      "the application stops and no valid assertions arrive",
+      "the supply is requested off at or after its configured expiry"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_012": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is on and its independent fail-safe is active",
+      "communication is lost and no valid assertions arrive",
+      "the supply is requested off at or after its configured expiry"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_013": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is on and close to fail-safe expiry",
+      "a malformed assertion arrives",
+      "it does not change output or renew the deadline",
+      "the supply still expires on time"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_014": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply has re-established communication and is close to fail-safe expiry",
+      "an assertion from its earlier communication period arrives",
+      "it does not change output or renew the deadline",
+      "the supply still expires on time"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_015": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is close to fail-safe expiry",
+      "communication reconnects without a valid current assertion",
+      "it still expires at the original deadline"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_016": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is confirmed off",
+      "an on request fails to change the physical output",
+      "the supply still reports off",
+      "it is not treated as confirmed on"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_017": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is confirmed off",
+      "its physical output is changed externally to on",
+      "fresh evidence reports on rather than its earlier off state"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_018": {
+    "feature": "heartbeat",
+    "steps": [
+      "the fail-safe deadline has expired with output on",
+      "an off attempt fails",
+      "the independent fail-safe retries while output remains on"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_019": {
+    "feature": "heartbeat",
+    "steps": [
+      "the fail-safe has expired and output is confirmed off",
+      "an external action turns output on without a valid assertion",
+      "the local fail-safe requests off again"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_020": {
+    "feature": "heartbeat",
+    "steps": [
+      "the fail-safe has expired and output is confirmed off",
+      "subsequent fail-safe checks run",
+      "no repeated switch action is requested"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_021": {
+    "feature": "heartbeat",
+    "steps": [
+      "a supply is on with its independent fail-safe active",
+      "wall-clock time changes without a new valid assertion",
+      "expiry still follows elapsed time since the last valid assertion"
+    ],
+    "parameters": {}
+  },
+  "kiosk_001": {
+    "feature": "kiosk",
+    "steps": [
+      "startup shielding is enabled and the panel has never been healthy",
+      "the desktop session starts",
+      "a full-screen guard shows the configured starting message",
+      "touches cannot reach desktop controls"
+    ],
+    "parameters": {}
+  },
+  "kiosk_002": {
+    "feature": "kiosk",
+    "steps": [
+      "the guard is visible",
+      "the dashboard service responds",
+      "its browser window is not running",
+      "panel health is checked",
+      "the guard remains visible"
+    ],
+    "parameters": {}
+  },
+  "kiosk_003": {
+    "feature": "kiosk",
+    "steps": [
+      "the guard is visible",
+      "the kiosk and browser remain healthy for the configured hide delay",
+      "the guard is hidden"
+    ],
+    "parameters": {}
+  },
+  "kiosk_004": {
+    "feature": "kiosk",
+    "steps": [
+      "dashboard mode is active and the panel has previously been healthy",
+      "the browser exits unexpectedly",
+      "the guard shows the configured recovering message"
+    ],
+    "parameters": {}
+  },
+  "kiosk_005": {
+    "feature": "kiosk",
+    "steps": [
+      "the guard is showing recovery",
+      "the configured failure grace expires without a healthy panel",
+      "it shows the configured unavailable message"
+    ],
+    "parameters": {}
+  },
+  "kiosk_006": {
+    "feature": "kiosk",
+    "steps": [
+      "the recovering guard is visible",
+      "the panel becomes healthy for the configured hide delay",
+      "the guard is hidden"
+    ],
+    "parameters": {}
+  },
+  "kiosk_007": {
+    "feature": "kiosk",
+    "steps": [
+      "desktop mode is active",
+      "kiosk exit is handled",
+      "the guard is not started"
+    ],
+    "parameters": {}
+  },
+  "kiosk_008": {
+    "feature": "kiosk",
+    "steps": [
+      "the kiosk and browser are healthy",
+      "controller contact is lost",
+      "the desktop guard is not started for that loss",
+      "the dashboard handles lighting availability"
+    ],
+    "parameters": {}
+  },
+  "kiosk_009": {
+    "feature": "kiosk",
+    "steps": [
+      "the panel has previously been healthy",
+      "screen mode returns from desktop to dashboard",
+      "it is not treated as an initial boot"
+    ],
+    "parameters": {}
+  },
+  "kiosk_010": {
+    "feature": "kiosk",
+    "steps": [
+      "the dashboard service is not yet available",
+      "the kiosk starts",
+      "its browser waits for dashboard availability"
+    ],
+    "parameters": {}
+  },
+  "audio_power_background": {
+    "feature": "audio_power",
+    "steps": [
+      "audio has a rack followed by speakers with a two-second separation"
+    ]
+  },
+  "audio_power_001": {
+    "feature": "audio_power",
+    "steps": [
+      "the power controls are displayed",
+      "there is one Audio toggle and no individual rack or speaker toggle",
+      "audio power does not gate lighting controls"
+    ],
+    "parameters": {}
+  },
+  "audio_power_002": {
+    "feature": "audio_power",
+    "steps": [
+      "I request audio power on",
+      "the rack is requested on while speakers remain off",
+      "Audio shows Powering on and cannot be pressed again",
+      "the rack confirms on and less than two seconds pass",
+      "speakers are still only requested off",
+      "two seconds have elapsed since rack confirmation",
+      "speakers are requested on",
+      "speakers confirm on",
+      "Audio offers Turn power off"
+    ],
+    "parameters": {}
+  },
+  "audio_power_003": {
+    "feature": "audio_power",
+    "steps": [
+      "audio is fully powered on",
+      "I request audio power off",
+      "speakers are requested off while the rack stays on",
+      "Audio shows Powering off and cannot be pressed again",
+      "speakers confirm off and less than two seconds pass",
+      "the rack is still only requested on",
+      "two seconds have elapsed since speaker confirmation",
+      "the rack is requested off",
+      "the rack confirms off",
+      "Audio offers Turn power on"
+    ],
+    "parameters": {}
+  },
+  "audio_power_004": {
+    "feature": "audio_power",
+    "steps": [
+      "I request audio power on",
+      "a heartbeat is due without rack confirmation",
+      "speakers are still only requested off"
+    ],
+    "parameters": {}
+  },
+  "audio_power_005": {
+    "feature": "audio_power",
+    "steps": [
+      "individual power toggles and publishes target the rack and speakers",
+      "no individual power command is sent"
+    ],
+    "parameters": {}
+  },
+  "audio_power_006": {
+    "feature": "audio_power",
+    "steps": [
+      "I request audio power on and the rack confirms on",
+      "contact with speakers is lost during the delay",
+      "Audio is Unreachable and disabled",
+      "no grouped on command renews the watchdogs",
+      "fresh speaker contact returns",
+      "recovery requests speakers off before cutting the rack",
+      "ordered recovery shutdown completes",
+      "Audio offers Turn power on and does not resume the cancelled request"
+    ],
+    "parameters": {}
+  },
+  "audio_power_007": {
+    "feature": "audio_power",
+    "steps": [
+      "I request audio power on and the rack confirms on",
+      "the rack reconnects during the delay",
+      "the power-on request is cancelled",
+      "speakers are only requested off"
+    ],
+    "parameters": {}
+  },
+  "audio_power_008": {
+    "feature": "audio_power",
+    "steps": [
+      "I request audio power on",
+      "thirty seconds pass without rack confirmation",
+      "the power-on request is cancelled",
+      "the health endpoint explains the confirmation timeout"
+    ],
+    "parameters": {}
+  },
+  "audio_power_009": {
+    "feature": "audio_power",
+    "steps": [
+      "audio is fully powered on",
+      "the application restarts with fresh output reports",
+      "recovery requests speakers off before cutting the rack",
+      "ordered recovery shutdown completes",
+      "Audio offers Turn power on and does not resume the cancelled request"
+    ],
+    "parameters": {}
+  },
+  "audio_power_010": {
+    "feature": "audio_power",
+    "steps": [
+      "I request audio power on",
+      "shared communication fails before the queued on command is published",
+      "the obsolete on command is rejected by the transport"
+    ],
+    "parameters": {}
+  },
+  "audio_power_011": {
+    "feature": "audio_power",
+    "steps": [
+      "rack and speakers receive their final heartbeat together",
+      "their normal watchdog deadline expires",
+      "speakers are off and the rack is still on",
+      "another two seconds pass",
+      "the rack is off too"
+    ],
+    "parameters": {}
+  },
+  "audio_power_012": {
+    "feature": "audio_power",
+    "steps": [
+      "I request audio power on and the rack confirms on",
+      "the wall clock jumps forward by an hour",
+      "speakers are still only requested off",
+      "two monotonic seconds pass",
+      "speakers are requested on"
+    ],
+    "parameters": {}
+  },
+  "audio_power_013": {
+    "feature": "audio_power",
+    "steps": [
+      "audio is waiting for speakers to confirm on",
+      "the rack unexpectedly confirms off",
+      "the power-on request is cancelled",
+      "speakers are only requested off"
+    ],
+    "parameters": {}
+  },
+  "audio_power_014": {
+    "feature": "audio_power",
+    "steps": [
+      "audio is fully powered on",
+      "I request audio power off",
+      "a heartbeat is due without speaker confirmation",
+      "the rack is still only requested on"
+    ],
+    "parameters": {}
+  },
+  "audio_power_015": {
+    "feature": "audio_power",
+    "steps": [
+      "audio is waiting for speakers to confirm on",
+      "shared communication fails before any newer speaker report",
+      "fresh reports still show rack on and speakers off",
+      "recovery requests speakers off before cutting the rack",
+      "the rack remains on until a newer speaker-off confirmation"
+    ],
+    "parameters": {}
+  },
+  "audio_power_016": {
+    "feature": "audio_power",
+    "steps": [
+      "audio is fully powered on",
+      "speakers have confirmed off and the rack is being requested off",
+      "shared communication fails during rack shutdown",
+      "fresh reports still show rack on and speakers off",
+      "recovery requests speakers off before cutting the rack",
+      "ordered recovery shutdown completes",
+      "Audio offers Turn power on and does not resume the cancelled request"
+    ],
+    "parameters": {}
+  },
+  "audio_power_017": {
+    "feature": "audio_power",
+    "steps": [
+      "I request audio power on",
+      "I submit another audio toggle while it is powering on",
+      "the audio request remains on and speakers are still requested off"
+    ],
+    "parameters": {}
+  },
+  "lighting_020": {
+    "feature": "lighting",
+    "steps": [
+      "the controller reports both \"Full on\" and \"Half on\" running in Stage",
+      "a scene is active in Hall",
+      "I select \"Full on\" again",
+      "\"Half on\" is stopped without restarting \"Full on\"",
+      "only \"Full on\" is highlighted in Stage",
+      "other layers are unaffected"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_009": {
+    "feature": "touchscreen",
+    "steps": [
+      "Home is displayed",
+      "Sound and Lights are double-height keys with the same 32 pixel gap as other Home buttons",
+      "Help is below All off on Home",
+      "I tap Sound and then Back",
+      "Home is selected without hardware commands",
+      "I tap Lights and return Home",
+      "Home is selected without hardware commands",
+      "I tap Help",
+      "Help is displayed without hardware commands",
+      "I tap Back to Home",
+      "Home is selected without hardware commands"
+    ],
+    "parameters": {}
+  },
+  "touchscreen_010": {
+    "feature": "touchscreen",
+    "steps": [
+      "I open the page titled \"<page title>\"",
+      "its title matches the standard page title style"
+    ],
+    "parameters": {
+      "page title": ["Home", "Sound", "Lights", "Maintenance", "Help"]
+    }
+  },
+  "bluetooth_001": {
+    "feature": "bluetooth",
+    "steps": [
+      "Sound has a configured Pi Bluetooth receiver",
+      "I tap Connect device",
+      "pairing mode names Whitkirk Community Centre and shows a countdown and Cancel pairing",
+      "Connect device is disabled until pairing finishes"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_002": {
+    "feature": "bluetooth",
+    "steps": [
+      "a phone requests pairing in an open window",
+      "the phone name and address appear without a PIN keypad or confirmation button",
+      "the phone completes pairing without touchscreen confirmation",
+      "the connected phone is identified by name and address",
+      "Connect device becomes Disconnect device and pairing mode closes without a modal"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_003": {
+    "feature": "bluetooth",
+    "steps": [
+      "Sound has a configured Pi Bluetooth receiver",
+      "a device requires a legacy PIN during pairing",
+      "a clear unsupported-PIN message is shown and a new pairing attempt is available"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_004": {
+    "feature": "bluetooth",
+    "steps": [
+      "Sound has a configured Pi Bluetooth receiver",
+      "pairing is opened and <end>",
+      "pairing ends without a connected device and Connect device is available"
+    ],
+    "parameters": {
+      "end": ["the operator cancels", "the countdown expires"]
+    }
+  },
+  "bluetooth_005": {
+    "feature": "bluetooth",
+    "steps": [
+      "a phone is connected to the Pi",
+      "another phone attempts to pair",
+      "the second phone is rejected and the active phone remains identified",
+      "I tap Disconnect device",
+      "the phone is disconnected and remembered before Connect device is available"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_006": {
+    "feature": "bluetooth",
+    "steps": [
+      "a phone is connected to the Pi",
+      "the phone loses its connection",
+      "the receiver has no active phone and still remembers its bond",
+      "that saved phone reconnects while the receiver is free",
+      "the connected phone is identified by name and address"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_007": {
+    "feature": "bluetooth",
+    "steps": [
+      "Sound has a configured Pi Bluetooth receiver",
+      "BlueZ requests confirmation during an open pairing window",
+      "the request succeeds without touchscreen PIN confirmation"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_008": {
+    "feature": "bluetooth",
+    "steps": [
+      "a paired phone is playing through the limited output and sound power is on",
+      "I request shutdown using <control>",
+      "the shared output fades to zero over half a second before any audio power-off command",
+      "phone playback is stopped and all devices are disconnected while saved bonds are retained",
+      "speakers are requested off while the rack stays on until speaker confirmation and the existing two-second delay"
+    ],
+    "parameters": {
+      "control": ["Sound power off", "Home All off"]
+    }
+  },
+  "bluetooth_009": {
+    "feature": "bluetooth",
+    "steps": [
+      "a paired phone is playing and its playback control is unresponsive",
+      "I select Home All off while the phone is unresponsive",
+      "the shared output fades to zero over half a second before any audio power-off command",
+      "audio power-off proceeds while the phone cleanup is still pending",
+      "the phone finally responds",
+      "all devices are disconnected while saved bonds are retained"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_010": {
+    "feature": "bluetooth",
+    "steps": [
+      "the managed sound outputs are off and the shared output was faded",
+      "an authorized operator starts the admin stereo test",
+      "the test is accepted and output gain is restored on the same limited sink",
+      "no managed power-on command is sent"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_011": {
+    "feature": "bluetooth",
+    "steps": [
+      "Sound has a configured Pi Bluetooth receiver",
+      "the Pi Bluetooth radio cannot enter pairing mode",
+      "an action failure is shown and the operator can try again"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_012": {
+    "feature": "bluetooth",
+    "steps": [
+      "sound and lighting power controls are configured",
+      "I open Sound and Lights in turn",
+      "Sound shows sound power and Bluetooth while Lights shows lighting power and scenes",
+      "each page has Back at the bottom"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_013": {
+    "feature": "bluetooth",
+    "steps": [
+      "Sound has a configured Pi Bluetooth receiver",
+      "an old BlueZ authorization arrives after its window was cancelled and reopened",
+      "the old request is rejected and the replacement pairing window remains open"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_014": {
+    "feature": "bluetooth",
+    "steps": [
+      "a phone is connected to the Pi",
+      "its Bluetooth audio stream appears",
+      "the Pi routes only that phone's stream to the same private limited sink as the stereo test",
+      "no desktop or default output fallback is allowed"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_015": {
+    "feature": "bluetooth",
+    "steps": [
+      "Sound has a configured Pi Bluetooth receiver",
+      "a new phone asks BlueZ to pair without an open window",
+      "pairing is rejected without reserving a phone or opening a PIN dialog"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_016": {
+    "feature": "bluetooth",
+    "steps": [
+      "a phone is connected to the Pi",
+      "its Bluetooth audio stream is checked one hundred and twenty times",
+      "one persistent graph monitor and one native audio loopback are started",
+      "unchanged polling does not rewrite Bluetooth trust or pairability"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_017": {
+    "feature": "bluetooth",
+    "steps": [
+      "one phone is connected and another phone is remembered",
+      "the other remembered phone tries to connect",
+      "the active phone remains connected and both saved bonds remain",
+      "the active phone is disconnected and the other remembered phone reconnects",
+      "the other remembered phone is the only active connection"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_018": {
+    "feature": "bluetooth",
+    "steps": [
+      "a paired phone is playing through the limited output and sound power is on",
+      "I turn off Sound before attempting reconnection",
+      "the shared output fades to zero over half a second before any audio power-off command",
+      "the remembered phone tries to reconnect while audio is muted",
+      "it remains disconnected and its saved bond is retained"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_019": {
+    "feature": "bluetooth",
+    "steps": [
+      "one phone is connected and another phone is remembered",
+      "an authorized operator selects Forget all devices in Maintenance",
+      "all devices are disconnected and every saved bond is deleted",
+      "the Maintenance Bluetooth section shows zero saved devices"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_020": {
+    "feature": "bluetooth",
+    "steps": [
+      "one phone is connected and another phone is remembered",
+      "Forget all devices is requested from the public Sound page",
+      "the request is rejected and both saved bonds remain"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_021": {
+    "feature": "bluetooth",
+    "steps": [
+      "a saved phone is disconnected and <state>",
+      "Connect device and a remembered phone's audio authorization are requested",
+      "Connect device is disabled with a clear sound readiness message",
+      "automatic reconnection is rejected without deleting the saved bond"
+    ],
+    "parameters": {
+      "state": [
+        "power is off",
+        "power is unreachable",
+        "power is still starting",
+        "the output is not ready"
+      ]
+    }
+  },
+  "bluetooth_022": {
+    "feature": "bluetooth",
+    "steps": [
+      "Sound starts with a saved phone and a retained muted output",
+      "sound power becomes confirmed on",
+      "new Bluetooth connections remain blocked until output recovery completes",
+      "the audio service restores the limited output's gain",
+      "the output has unity gain and Connect device becomes available"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_023": {
+    "feature": "bluetooth",
+    "steps": [
+      "a phone is connected when sound power becomes unreachable",
+      "I view the unavailable Sound page",
+      "only Back is available and the connected phone and saved bond are retained",
+      "another phone tries to pair during the outage",
+      "pairing is rejected without cycling power or disconnecting the current phone",
+      "an authorized operator uses Forget all devices during the outage",
+      "the saved Bluetooth bonds are removed"
+    ],
+    "parameters": {}
+  },
+  "bluetooth_024": {
+    "feature": "bluetooth",
+    "steps": [
+      "a pairing window is open when sound power becomes unreachable",
+      "another phone tries to pair during the outage",
+      "Sound offers only Back and rejects pairing without closing the existing window or cycling power",
+      "the existing pairing window expires during the outage",
+      "pairing closes and new connections remain blocked",
+      "sound power becomes reachable again",
+      "Sound offers Turn power on after ordered recovery and keeps new connections blocked"
+    ],
+    "parameters": {}
+  },
+  "health_001": {
+    "feature": "health",
+    "steps": [
+      "the dashboard is healthy",
+      "internet and MQTT connectivity fail",
+      "the red status bar lists every failure separated by commas",
+      "both connections recover",
+      "the status bar shows OK in green"
+    ],
+    "parameters": {}
+  },
+  "health_002": {
+    "feature": "health",
+    "steps": [
+      "Maintenance is open after PIN authorization",
+      "I open System checks",
+      "every health check has a status and last check time",
+      "I can return to Maintenance"
+    ],
+    "parameters": {}
+  },
+  "colour_mixer_001": {
+    "feature": "colour_mixer",
+    "steps": [
+      "the main hall mixer is ready with White and Stage Full running",
+      "Mixed is tapped",
+      "the mixer shows five option rows with the default choices highlighted",
+      "the default colour combination replaces White while Stage Full stays active",
+      "the mixer Back button is tapped",
+      "Lights shows Mixed highlighted and White unhighlighted",
+      "reopening the mixer leaves its animation running"
+    ],
+    "parameters": {}
+  },
+  "colour_mixer_002": {
+    "feature": "colour_mixer",
+    "steps": [
+      "the main hall mixer is open with default choices",
+      "<option> is chosen in the <group> mixer row",
+      "the matching colour combination runs with that option highlighted",
+      "White can replace the changed combination"
+    ],
+    "parameters": {
+      "group": ["Palette", "Palette", "Order", "Layout", "Transition", "Speed"],
+      "option": ["RGB", "Spooky", "Sequence", "Together", "Snap", "Slow"]
+    }
+  },
+  "colour_mixer_003": {
+    "feature": "colour_mixer",
+    "steps": [
+      "the main hall mixer is open with an unavailable RGB combination",
+      "the RGB option is disabled with an explanation",
+      "the unavailable combination is requested directly",
+      "the request is rejected and the current combination keeps running"
+    ],
+    "parameters": {}
+  },
+  "colour_mixer_004": {
+    "feature": "colour_mixer",
+    "steps": [
+      "the main hall mixer has been changed to RGB",
+      "lighting power is switched off and on again",
+      "reopening Mixed starts the default combination with default options highlighted"
+    ],
+    "parameters": {}
+  },
+  "lighting_zones_001": {
+    "feature": "lighting_zones",
+    "steps": [
+      "the zone controls are displayed",
+      "Stage has Off Half and Full on one Brightness row",
+      "Stage has no colour controls while Hall has White and Mixed"
+    ],
+    "parameters": {}
+  },
+  "lighting_zones_002": {
+    "feature": "lighting_zones",
+    "steps": [
+      "the zone controls are displayed with Hall Off",
+      "Spooky is selected in the Hall mixer",
+      "no lighting function is started",
+      "Mixed is highlighted while Hall remains Off",
+      "Hall Full is selected",
+      "Hall brightness and the preferred Spooky mixer run together"
+    ],
+    "parameters": {}
+  },
+  "lighting_zones_003": {
+    "feature": "lighting_zones",
+    "steps": [
+      "Stage and Hall are lit with the Spooky Hall mixer",
+      "Hall Off is selected",
+      "both Hall layers stop and Stage remains lit",
+      "Hall Full is selected again",
+      "the Spooky Hall mixer resumes"
+    ],
+    "parameters": {}
+  },
+  "lighting_zones_004": {
+    "feature": "lighting_zones",
+    "steps": [
+      "Stage and Hall are lit with the Spooky Hall mixer",
+      "Stage changes from Full to Half",
+      "only Stage brightness is replaced",
+      "Hall remains lit with the same mixer"
+    ],
+    "parameters": {}
+  },
+  "lighting_zones_005": {
+    "feature": "lighting_zones",
+    "steps": [
+      "both zones have independently configured mixers",
+      "Stage selects RGB and Hall selects Spooky",
+      "each zone runs its own mixer and remembers its own choices"
+    ],
+    "parameters": {}
+  },
+  "lighting_zones_006": {
+    "feature": "lighting_zones",
+    "steps": [
+      "the zone controls are displayed",
+      "an expected Hall mixer function disappears",
+      "lighting health reports the missing function",
+      "Stage brightness and zone Off remain usable",
+      "that function is discovered again",
+      "lighting function health recovers"
+    ],
+    "parameters": {}
+  },
+  "operations_016": {
+    "feature": "operations",
+    "steps": [
+      "remote monitoring has reported a healthy show",
+      "controller contact is lost and then restored between scheduled heartbeats",
+      "monitoring sends the failure list and OK once each without repeating unchanged health"
+    ],
+    "parameters": {}
+  },
+  "operations_017": {
+    "feature": "operations",
+    "steps": [
+      "remote monitoring has no delivered state and its destination is unavailable",
+      "a health-change report fails and the destination becomes available again",
+      "the next health check retries the current state and then suppresses duplicates"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_022": {
+    "feature": "heartbeat",
+    "steps": [
+      "a reachable supply has received its controller assertion",
+      "five seconds pass without its reply",
+      "the supply shows Retrying and preserves its confirmed output and intent",
+      "one assertion is retried without flooding intervening checks",
+      "the current retry receives a valid reply",
+      "the supply is healthy and its power control is available again"
+    ],
+    "parameters": {}
+  },
+  "heartbeat_023": {
+    "feature": "heartbeat",
+    "steps": [
+      "a reachable supply has received its controller assertion",
+      "retries and unrelated reports continue beyond the sixty-second contact limit",
+      "the supply is Unreachable without assuming its output is off",
+      "a late obsolete reply cannot restore health",
+      "a fresh recovery probe receives a current reply",
+      "the supply is healthy and its power control is available again"
+    ],
+    "parameters": {}
+  }
+}

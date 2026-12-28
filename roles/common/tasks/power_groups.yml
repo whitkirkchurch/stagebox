@@ -1,0 +1,52 @@
+---
+- name: Require a list of power groups
+  ansible.builtin.assert:
+    that: stagebox_power_groups | type_debug == 'list'
+    fail_msg: stagebox_power_groups must be a list.
+    quiet: true
+
+- name: Validate power group descriptions
+  ansible.builtin.assert:
+    that:
+      - item is mapping
+      - item.name is defined and item.name is string
+      - item.name is regex('[a-zA-Z0-9_-]+', match_type='fullmatch')
+      - item.label is defined and item.label is string
+      - item.label | trim | length > 0
+      - item.label is not search('[\x00-\x1f\x7f]')
+      - item.members is defined and item.members | type_debug == 'list'
+      - item.members | length >= 2
+      - item.delay_ms is defined and item.delay_ms | type_debug == 'int'
+      - item.delay_ms > 0
+    quiet: true
+    fail_msg: Power groups need a name, label, at least two ordered members and a positive integer delay_ms.
+  loop: "{{ stagebox_power_groups }}"
+
+- name: Validate power group membership
+  ansible.builtin.assert:
+    that:
+      - common_power_group_names | unique | length == common_power_group_names | length
+      - common_power_group_names | intersect(groups['shelly'] | default([])) | length == 0
+      - common_power_group_members | unique | length == common_power_group_members | length
+      - common_power_group_members | difference(groups['shelly'] | default([])) | length == 0
+    quiet: true
+    fail_msg: Power groups need unique names and distinct existing members without overlapping groups.
+  vars:
+    common_power_group_names: "{{ stagebox_power_groups | map(attribute='name') | list }}"
+    common_power_group_members: "{{ stagebox_power_groups | map(attribute='members') | flatten }}"
+
+- name: Validate power group member settings
+  ansible.builtin.assert:
+    that:
+      - hostvars[item.1].stagebox_power_lighting | default(stagebox_device_defaults.lighting) is sameas false
+      - >-
+        hostvars[item.1].stagebox_shelly_heartbeat_expect_ms | default(stagebox_shelly_heartbeat_expect_ms) | int ==
+        hostvars[item.0.members[0]].stagebox_shelly_heartbeat_expect_ms |
+        default(stagebox_shelly_heartbeat_expect_ms) | int
+      - >-
+        hostvars[item.1].stagebox_shelly_heartbeat_miss_limit | default(stagebox_shelly_heartbeat_miss_limit) | int ==
+        hostvars[item.0.members[0]].stagebox_shelly_heartbeat_miss_limit |
+        default(stagebox_shelly_heartbeat_miss_limit) | int
+    quiet: true
+    fail_msg: Power group members must be non-lighting devices with matching heartbeat and watchdog settings.
+  loop: "{{ stagebox_power_groups | subelements('members') }}"

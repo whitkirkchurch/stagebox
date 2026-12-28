@@ -1,0 +1,11 @@
+---
+profile: production
+exclude_paths:
+  - .cache/
+  - tests/acceptance/node_modules/
+  - tests/dashboard/node_modules/
+  - .github/
+  - inventory/group_vars/stagebox/vars.yml
+# Settings shared by several roles use stagebox_* (see AGENTS.md); not role-prefixed.
+skip_list:
+  - var-naming[no-role-prefix]

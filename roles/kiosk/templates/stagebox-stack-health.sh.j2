@@ -1,0 +1,80 @@
+#!/usr/bin/env bash
+# Shared health checks — do not duplicate these elsewhere.
+#
+#   panel       Boot guard / kiosk-watch only: kiosk unit + Chromium (no QLC+).
+#   app-qlc     Stagebox /stagebox/health (unified application health).
+#   show        Unified application health (updown.io reporting).
+# Python calls only panel; show must not call panel again or create a cycle.
+set -euo pipefail
+
+KIOSK_SERVICE="stagebox-kiosk.service"
+HEALTH_URL="{{ stagebox_stack_health_url }}"
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+usage() {
+  echo "usage: $(basename "$0") panel|app-qlc|show" >&2
+  exit 2
+}
+
+panel_healthy() {
+  if stagebox_screen_is_desktop; then
+    echo "panel: screen desktop (kiosk stack stopped)" >&2
+    return 1
+  fi
+  if ! stagebox_user_systemctl is-active --quiet "${KIOSK_SERVICE}"; then
+    echo "panel: ${KIOSK_SERVICE} not active" >&2
+    return 1
+  fi
+  if ! pgrep -u "${STAGEBOX_KIOSK_UID}" -x chromium >/dev/null 2>&1; then
+    echo "panel: chromium not running" >&2
+    return 1
+  fi
+  return 0
+}
+
+app_qlc_healthy() {
+  if ! curl -fsS -o /dev/null --max-time 15 "${HEALTH_URL}"; then
+    echo "app-qlc: ${HEALTH_URL} failed" >&2
+    return 1
+  fi
+  return 0
+}
+
+show_healthy() {
+  local response code
+  if ! response="$(curl -s --max-time 15 --write-out '\n%{http_code}' "${HEALTH_URL}")"; then
+    echo "Stagebox health report unavailable" >&2
+    return 1
+  fi
+  code="${response##*$'\n'}"
+  python3 -c '
+import json
+import sys
+
+try:
+    report = json.load(sys.stdin)
+    ok, failures = report["ok"], report["failures"]
+    if not isinstance(ok, bool) or not isinstance(failures, list):
+        raise ValueError
+    if any(not isinstance(item, str) or not item.strip() for item in failures):
+        raise ValueError
+    if sys.argv[1] == "200" and ok and not failures:
+        sys.exit(0)
+    if sys.argv[1] != "503" or ok or not failures:
+        raise ValueError
+    for item in failures:
+        print(" ".join(item.splitlines()), file=sys.stderr)
+except (ValueError, KeyError, TypeError):
+    print("Stagebox health report invalid", file=sys.stderr)
+sys.exit(1)
+' "${code}" <<<"${response%$'\n'*}"
+}
+
+cmd="${1:-}"
+case "${cmd}" in
+  panel) panel_healthy ;;
+  app-qlc) app_qlc_healthy ;;
+  show) show_healthy ;;
+  *) usage ;;
+esac

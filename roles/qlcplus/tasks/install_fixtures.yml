@@ -1,0 +1,19 @@
+---
+- name: Ensure QLC+ user fixtures directory exists
+  ansible.builtin.file:
+    path: "{{ qlcplus_fixtures_user_dir }}"
+    state: directory
+    owner: "{{ stagebox_qlc_service_user }}"
+    group: "{{ stagebox_qlc_service_user }}"
+    mode: "0775"
+
+- name: Install custom QLC+ fixture definitions
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ qlcplus_fixtures_user_dir }}/{{ item | basename }}"
+    owner: "{{ stagebox_qlc_service_user }}"
+    group: "{{ stagebox_qlc_service_user }}"
+    mode: "0664"
+  with_fileglob:
+    - "{{ qlcplus_source_dir }}/fixtures/*.qxf"
+  notify: Restart qlcplus

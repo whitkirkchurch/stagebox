@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+# Report unified show health periodically or when its OK/ERROR state changes.
+set -euo pipefail
+
+UPDOWN_URL="{{ stagebox_updown_ping_url | trim }}"
+export STAGEBOX_LOG_TAG=stagebox-watchdog
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+if [[ -z "${UPDOWN_URL}" ]]; then
+  exit 0
+fi
+
+# Share the last delivered state between the heartbeat and change-check services.
+# /run clears it on reboot so the first check always reports the current state.
+umask 077
+state_dir=/run/stagebox-watchdog
+mkdir -p "${state_dir}"
+exec 9>"${state_dir}/lock"
+flock 9
+
+status=OK
+body=OK
+if ! reason="$("${STAGEBOX_STACK_HEALTH}" show 2>&1)"; then
+  status=ERROR
+  body="${reason:-Stagebox health check failed}"
+fi
+
+previous=""
+if [[ -f "${state_dir}/status" ]]; then
+  previous="$(cat "${state_dir}/status")"
+fi
+if [[ "${1:-}" == --on-change && "${status}" == "${previous}" && ! -e "${state_dir}/pending" ]]; then
+  exit 0
+fi
+if [[ "${status}" == ERROR ]]; then
+  stagebox_log "show stack unhealthy: ${reason}"
+fi
+
+# A scheduled report can fail even when its state matches the last delivery.
+# Keep it pending until a later check successfully delivers the current state.
+: >"${state_dir}/pending"
+if ! curl -fsS --max-time 20 --header 'Content-Type: text/plain' \
+  --data-raw "${body}" "${UPDOWN_URL}" >/dev/null; then
+  stagebox_log "updown ping failed"
+  exit 1
+fi
+
+# Readers such as verify-pi.sh do not take the writer lock.
+printf '%s\n' "${status}" >"${state_dir}/status.tmp"
+mv -f "${state_dir}/status.tmp" "${state_dir}/status"
+rm -f "${state_dir}/pending"
+stagebox_log "updown ping delivered: ${status}"

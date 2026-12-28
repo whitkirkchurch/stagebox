@@ -1,0 +1,10 @@
+[Unit]
+Description=Check Stagebox health changes every {{ stagebox_watchdog_check_interval }}
+
+[Timer]
+OnBootSec={{ stagebox_watchdog_boot_delay }}
+OnUnitInactiveSec={{ stagebox_watchdog_check_interval }}
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

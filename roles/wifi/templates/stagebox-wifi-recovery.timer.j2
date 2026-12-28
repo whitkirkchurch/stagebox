@@ -1,0 +1,12 @@
+[Unit]
+Description=Check Stagebox WiFi periodically
+
+[Timer]
+# Give NetworkManager time at boot. A late install may check immediately.
+OnBootSec=120
+AccuracySec=1s
+OnUnitInactiveSec={{ wifi_check_seconds | int }}
+Unit=stagebox-wifi-recovery.service
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# QLC+ QML on TigerVNC/Xvnc needs software Qt rendering (otherwise blank white window).
+set -euo pipefail
+
+STAGEBOX_QLC_DISPLAY=":{{ stagebox_vnc_virtual_display }}"
+export DISPLAY="${DISPLAY:-${STAGEBOX_QLC_DISPLAY}}"
+export XAUTHORITY="${XAUTHORITY:-/home/{{ stagebox_qlc_service_user }}/.Xauthority}"
+export QT_QUICK_BACKEND=software
+export QSG_RHI_BACKEND=software
+export LIBGL_ALWAYS_SOFTWARE=1
+export QT_XCB_GL_INTEGRATION=none
+
+maximize_qlc_window() {
+  (
+    for _ in $(seq 1 120); do
+      if command -v wmctrl >/dev/null 2>&1; then
+        wmctrl -r "Q Light Controller Plus" -b add,maximized_vert,maximized_horz 2>/dev/null && exit 0
+      fi
+      sleep 1
+    done
+  ) &
+}
+
+maximize_qlc_window
+WORKSPACE="{{ qlcplus_workspace_path | trim }}"
+if [[ -n "${WORKSPACE}" && ! -f "${WORKSPACE}" ]]; then
+  echo "WARNING: workspace not found: ${WORKSPACE}" >>"${LOG:-/dev/stderr}"
+fi
+exec {% include 'qlcplus-exec-line.j2' %}{% if qlcplus_programming_disable_3d | bool %} --no3d{% endif %}

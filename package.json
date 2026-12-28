@@ -1,0 +1,15 @@
+{
+  "name": "stagebox-tools",
+  "private": true,
+  "workspaces": [
+    "tests/acceptance",
+    "tests/dashboard"
+  ],
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "playwright-core": "1.66.1"
+  },
+  "scripts": {
+    "test:a11y": "node tests/dashboard/accessibility/run.mjs"
+  }
+}

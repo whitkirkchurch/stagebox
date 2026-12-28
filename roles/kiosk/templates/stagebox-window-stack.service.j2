@@ -1,0 +1,17 @@
+[Unit]
+Description=Keep Chromium kiosk above QLC+ on :0
+After=stagebox-kiosk.service {{ stagebox_qlcplus_unit }}
+BindsTo=stagebox-kiosk.service
+PartOf=stagebox-kiosk.service
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/{{ stagebox_kiosk_user }}/.Xauthority
+Environment=XDG_RUNTIME_DIR={{ stagebox_kiosk_runtime_dir }}
+ExecStart=/usr/local/bin/stagebox-window-stack.sh watch
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=stagebox-kiosk.service

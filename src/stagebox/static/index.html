@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#202028" />
+    <title>Stagebox</title>
+    <link rel="stylesheet" href="/assets/dashboard.css" />
+    <script type="module" src="/assets/dashboard.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <main class="stagebox-page" tabindex="-1">
+        <p>Connecting to Stagebox…</p>
+      </main>
+      <footer class="stagebox-footer">
+        <nav
+          class="stagebox-navigation"
+          aria-label="Page navigation"
+          hidden
+        ></nav>
+        <div
+          class="stagebox-status-bar disconnected"
+          title="Hold 5 seconds for maintenance"
+        >
+          <span id="connection-status" role="status">Connecting…</span>
+          <p id="action-status" class="stagebox-sr-only" role="status"></p>
+        </div>
+      </footer>
+    </div>
+  </body>
+</html>

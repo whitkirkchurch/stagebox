@@ -1,0 +1,114 @@
+---
+# Facts and checks every role relies on are tagged "always" so that `--tags <role>` runs get them.
+- name: Reject variables that were renamed
+  ansible.builtin.assert:
+    that:
+      - nodered_port is not defined
+      - qlcplus_service_name is not defined
+      - stagebox_nodered_port is not defined
+      - nodered_dashboard_maintenance_pin is not defined
+      - kiosk_nodered_wait_attempts is not defined
+      - kiosk_nodered_wait_delay_seconds is not defined
+      - qlcplus_web_port is not defined
+      - stagebox_shelly_host is not defined
+    fail_msg: >-
+      nodered_port is now stagebox_app_port and qlcplus_service_name is now
+      stagebox_qlcplus_service_name (settings read by several roles use the stagebox_ prefix).
+      Rename them in vars.yml. For the Python migration, update the maintenance PIN
+      and port overrides, including the legacy kiosk readiness settings; put devices in the shelly inventory
+      group instead of stagebox_shelly_host. See docs/application.md.
+    quiet: true
+  tags: [always]
+
+- name: Look up numeric uid for kiosk user
+  ansible.builtin.command:
+    cmd: id -u {{ stagebox_kiosk_user }}
+  register: common_kiosk_uid_lookup
+  changed_when: false
+  check_mode: false
+  tags: [always]
+
+- name: Publish kiosk user uid for user systemd units
+  ansible.builtin.set_fact:
+    common_kiosk_uid: "{{ common_kiosk_uid_lookup.stdout | trim }}"
+  tags: [always]
+
+- name: Deploy shared shell library
+  ansible.builtin.template:
+    src: stagebox-lib.sh.j2
+    dest: "{{ stagebox_lib_script }}"
+    owner: root
+    group: root
+    mode: "0644"
+  tags: [always]
+
+- name: Ensure protected QLC mode lock directory exists
+  ansible.builtin.file:
+    path: "{{ stagebox_qlc_mode_lock | dirname }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  tags: [always]
+
+# Keep the inode stable across deploys. Root and kiosk open it read-only; neither
+# caller creates, truncates or unlinks it, and kernel locks cannot become stale.
+- name: Ensure shared QLC mode lock exists
+  ansible.builtin.file:
+    path: "{{ stagebox_qlc_mode_lock }}"
+    state: touch
+    owner: root
+    group: root
+    mode: "0644"
+    access_time: preserve
+    modification_time: preserve
+  tags: [always]
+
+- name: Ensure kiosk user systemd unit directory exists
+  ansible.builtin.file:
+    path: "{{ stagebox_user_unit_dir }}"
+    state: directory
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0755"
+  tags: [always]
+
+- name: Enable lingering for kiosk user systemd services
+  ansible.builtin.file:
+    path: "/var/lib/systemd/linger/{{ stagebox_kiosk_user }}"
+    state: touch
+    mode: "0644"
+
+- name: Set timezone
+  community.general.timezone:
+    name: "{{ stagebox_timezone }}"
+
+- name: Refresh apt cache
+  ansible.builtin.apt:
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Upgrade installed packages
+  ansible.builtin.apt:
+    upgrade: dist
+    autoremove: true
+    autoclean: true
+  when: stagebox_apt_upgrade | bool
+
+- name: Install baseline packages
+  ansible.builtin.apt:
+    name:
+      - ca-certificates
+      - curl
+      - gnupg
+      - python3-apt
+      - sudo
+      - ufw
+      - unattended-upgrades
+      - apt-listchanges
+      - chromium
+      - wmctrl
+      - wlrctl
+      - x11-utils
+      - x11-xserver-utils
+    state: present

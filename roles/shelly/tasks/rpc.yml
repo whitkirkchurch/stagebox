@@ -1,0 +1,26 @@
+---
+# One Gen2 RPC call against the current plug.
+# Inputs (set with `vars:` on include_tasks): shelly_rpc_method, shelly_rpc_params (default {}),
+# shelly_rpc_tolerate (default false: ignore a failure), shelly_rpc_changed (default true).
+# Result: shelly_rpc_result (the registered uri result).
+# The plug reports RPC errors (unknown method, bad id, ...) as HTTP 200 with an "error" member
+# in the JSON body, so that body is checked as well as the status code.
+- name: "Shelly RPC {{ shelly_rpc_method }}"
+  ansible.builtin.uri:
+    url: "{{ stagebox_shelly_rpc_url }}"
+    method: POST
+    body_format: json
+    body:
+      id: 1
+      method: "{{ shelly_rpc_method }}"
+      params: "{{ shelly_rpc_params | default({}) }}"
+    url_username: "{{ stagebox_shelly_rpc_user | default('') }}"
+    url_password: "{{ stagebox_shelly_rpc_password | default('') }}"
+    force_basic_auth: "{{ (stagebox_shelly_rpc_user | default('') | trim | length > 0) | bool }}"
+    status_code: [200]
+    timeout: "{{ stagebox_shelly_rpc_timeout | int }}"
+  no_log: "{{ shelly_rpc_method in ['MQTT.SetConfig', 'WiFi.SetConfig'] }}"
+  register: shelly_rpc_result
+  changed_when: shelly_rpc_changed | default(true) | bool
+  failed_when: "'error' in (shelly_rpc_result.json | default({'error': 'no JSON reply'}))"
+  ignore_errors: "{{ shelly_rpc_tolerate | default(false) | bool }}"

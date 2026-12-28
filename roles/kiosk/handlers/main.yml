@@ -1,0 +1,69 @@
+---
+- name: Restart stagebox kiosk watch
+  ansible.builtin.systemd:
+    name: stagebox-kiosk-watch.service
+    state: restarted
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  when: kiosk_boot_guard | bool
+
+- name: Restart stagebox boot guard
+  ansible.builtin.systemd:
+    name: stagebox-boot-guard.service
+    state: restarted
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  when: kiosk_boot_guard | bool
+
+- name: Restart stagebox kiosk
+  ansible.builtin.systemd:
+    name: stagebox-kiosk.service
+    state: restarted
+    scope: user
+    daemon_reload: true
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+
+- name: Reload labwc configuration
+  ansible.builtin.shell: |
+    set -euo pipefail
+    export XDG_RUNTIME_DIR="{{ stagebox_kiosk_runtime_dir }}"
+    export DISPLAY=":0"
+    pid="$(pgrep -x labwc || true)"
+    if [[ -z "${pid}" ]]; then
+      exit 0
+    fi
+    export LABWC_PID="${pid}"
+    labwc --reconfigure
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  changed_when: false
+  failed_when: false
+
+- name: Restart stagebox window stack
+  ansible.builtin.systemd:
+    name: stagebox-window-stack.service
+    state: restarted
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+
+- name: Restack dashboard above QLC+
+  listen: Restart qlcplus
+  ansible.builtin.command: /usr/local/bin/stagebox-window-stack.sh once
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    DISPLAY: ":0"
+    XAUTHORITY: "/home/{{ stagebox_kiosk_user }}/.Xauthority"
+  changed_when: false

@@ -1,0 +1,16 @@
+---
+- name: Enable stagebox updown watchdog timer
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: restarted
+    daemon_reload: true
+  loop:
+    - stagebox-updown-watchdog.timer
+    - stagebox-updown-watchdog-change.timer
+
+- name: Run updown watchdog once after enable
+  listen: Enable stagebox updown watchdog timer
+  ansible.builtin.systemd:
+    name: stagebox-updown-watchdog.service
+    state: started

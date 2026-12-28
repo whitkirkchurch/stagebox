@@ -1,0 +1,177 @@
+#!/usr/bin/env bash
+# Shared helpers for the stagebox scripts. Source this file; do not run it.
+# Installed by the common role; per-site values are filled in by Ansible.
+# shellcheck disable=SC2034  # constants are read by the scripts that source this file.
+
+STAGEBOX_KIOSK_USER="{{ stagebox_kiosk_user }}"
+STAGEBOX_KIOSK_UID="{{ common_kiosk_uid }}"
+STAGEBOX_KIOSK_HOME="{{ stagebox_kiosk_home }}"
+STAGEBOX_RUNTIME_DIR="/run/user/${STAGEBOX_KIOSK_UID}"
+
+# Installed scripts and units that other scripts call.
+STAGEBOX_SCREEN_APPLY="{{ stagebox_screen_apply_script }}"
+STAGEBOX_STACK_HEALTH="{{ stagebox_stack_health_script }}"
+STAGEBOX_DISPLAY_BLANK="{{ stagebox_display_blank_script }}"
+STAGEBOX_DISPLAY_BLANK_UNIT="{{ stagebox_display_blank_unit }}"
+
+# Runtime state, in the kiosk user's runtime dir (cleared on reboot).
+STAGEBOX_SCREEN_MODE_DIR="${STAGEBOX_RUNTIME_DIR}/stagebox-screen"
+STAGEBOX_SCREEN_MODE_FILE="${STAGEBOX_SCREEN_MODE_DIR}/mode"
+STAGEBOX_KIOSK_STATE_DIR="${STAGEBOX_RUNTIME_DIR}/stagebox-kiosk"
+STAGEBOX_BLANK_STATE_DIR="${STAGEBOX_RUNTIME_DIR}/stagebox-blank"
+
+# --- Logging ---------------------------------------------------------------
+
+# Set STAGEBOX_LOG_TAG before calling to name the script in the journal.
+stagebox_log() {
+  logger -t "${STAGEBOX_LOG_TAG:-stagebox}" -- "$*"
+}
+
+# --- Kiosk user session ----------------------------------------------------
+
+stagebox_session_available() {
+  if [[ -d "${STAGEBOX_RUNTIME_DIR}" ]]; then
+    return 0
+  fi
+  echo "No user session for ${STAGEBOX_KIOSK_USER} (missing ${STAGEBOX_RUNTIME_DIR}). Log in on the Pi or enable linger." >&2
+  return 1
+}
+
+# Run an external command as the kiosk user with its session bus.
+stagebox_as_kiosk() {
+  if [[ "$(id -u)" == "${STAGEBOX_KIOSK_UID}" ]]; then
+    env XDG_RUNTIME_DIR="${STAGEBOX_RUNTIME_DIR}" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=${STAGEBOX_RUNTIME_DIR}/bus" "$@"
+  else
+    sudo -u "${STAGEBOX_KIOSK_USER}" env XDG_RUNTIME_DIR="${STAGEBOX_RUNTIME_DIR}" \
+      DBUS_SESSION_BUS_ADDRESS="unix:path=${STAGEBOX_RUNTIME_DIR}/bus" "$@"
+  fi
+}
+
+stagebox_user_systemctl() {
+  stagebox_session_available || return 1
+  stagebox_as_kiosk systemctl --user "$@"
+}
+
+stagebox_user_unit_exists() {
+  stagebox_user_systemctl cat "$1" >/dev/null 2>&1
+}
+
+# stagebox_user_unit_action UNIT start|stop|restart (no-op when the unit is not installed)
+stagebox_user_unit_action() {
+  local unit="$1"
+  local action="$2"
+  if ! stagebox_user_unit_exists "${unit}"; then
+    return 0
+  fi
+  case "${action}" in
+    start) stagebox_user_systemctl start "${unit}" ;;
+    stop) stagebox_user_systemctl stop "${unit}" || true ;;
+    restart) stagebox_user_systemctl restart "${unit}" ;;
+    *)
+      echo "unknown unit action: ${action}" >&2
+      return 2
+      ;;
+  esac
+}
+
+# --- Touchscreen mode (dashboard | desktop) --------------------------------
+# Defined by /usr/local/etc/stagebox/screen-stack.conf and applied by
+# stagebox-screen-apply.sh; do not duplicate unit lists elsewhere.
+
+stagebox_screen_mode() {
+  if [[ ! -f "${STAGEBOX_SCREEN_MODE_FILE}" ]]; then
+    echo "dashboard"
+    return 0
+  fi
+  local mode
+  mode="$(tr -d '[:space:]' <"${STAGEBOX_SCREEN_MODE_FILE}")"
+  case "${mode}" in
+    dashboard | desktop) echo "${mode}" ;;
+    *) echo "dashboard" ;;
+  esac
+}
+
+stagebox_screen_is_desktop() {
+  [[ "$(stagebox_screen_mode)" == "desktop" ]]
+}
+
+stagebox_screen_is_dashboard() {
+  ! stagebox_screen_is_desktop
+}
+
+stagebox_screen_write_mode() {
+  local mode="$1"
+  case "${mode}" in
+    dashboard | desktop) ;;
+    *)
+      echo "invalid screen mode: ${mode}" >&2
+      return 2
+      ;;
+  esac
+  mkdir -p "${STAGEBOX_SCREEN_MODE_DIR}"
+  printf '%s\n' "${mode}" >"${STAGEBOX_SCREEN_MODE_FILE}"
+}
+
+# --- Display environment ---------------------------------------------------
+
+# stagebox_export_x11_env DISPLAY (e.g. :0 for the panel, :1 for the VNC desktop)
+stagebox_export_x11_env() {
+  export DISPLAY="$1"
+  export XAUTHORITY="${XAUTHORITY:-${STAGEBOX_KIOSK_HOME}/.Xauthority}"
+}
+
+# Wait for a Wayland socket of the kiosk session and export WAYLAND_DISPLAY.
+# stagebox_wait_for_wayland [ATTEMPTS] [SECONDS_BETWEEN_ATTEMPTS]
+stagebox_wait_for_wayland() {
+  local attempts="${1:-120}"
+  local interval="${2:-1}"
+  local socket
+  export XDG_RUNTIME_DIR="${STAGEBOX_RUNTIME_DIR}"
+  for _ in $(seq 1 "${attempts}"); do
+    if [[ -n "${WAYLAND_DISPLAY:-}" && -S "${XDG_RUNTIME_DIR}/${WAYLAND_DISPLAY}" ]]; then
+      return 0
+    fi
+    for socket in "${XDG_RUNTIME_DIR}"/wayland-*; do
+      if [[ -S "${socket}" ]]; then
+        export WAYLAND_DISPLAY="${socket##*/}"
+        return 0
+      fi
+    done
+    sleep "${interval}"
+  done
+  echo "Wayland display not ready (${XDG_RUNTIME_DIR})" >&2
+  return 1
+}
+
+# --- Panel windows (X11 clients on the labwc session) ----------------------
+
+# Prints "WIDTH HEIGHT" of the panel, or fails when wlr-randr cannot say.
+stagebox_panel_size() {
+  local line
+  line="$(wlr-randr 2>/dev/null | awk '/current/ {print $1; exit}')" || return 1
+  if [[ "${line}" =~ ^([0-9]+)x([0-9]+)$ ]]; then
+    echo "${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+    return 0
+  fi
+  return 1
+}
+
+# Prints the wmctrl window id of the dashboard Chromium window.
+stagebox_kiosk_window_id() {
+  wmctrl -l 2>/dev/null | awk '
+    /Lighting|Wake shield|dashboard|Chromium/ {
+      print $1
+      exit
+    }
+  '
+}
+
+# Fit a window to the panel and keep it above and sticky.
+stagebox_place_kiosk_window() {
+  local wid="$1"
+  local panel_w panel_h
+  read -r panel_w panel_h < <(stagebox_panel_size || echo "720 1280")
+  wmctrl -i -r "${wid}" -e "0,0,0,${panel_w},${panel_h}" 2>/dev/null || true
+  wmctrl -i -r "${wid}" -b add,above,sticky 2>/dev/null || true
+}

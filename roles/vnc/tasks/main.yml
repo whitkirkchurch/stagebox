@@ -1,0 +1,255 @@
+---
+- name: Check for raspi-config
+  when: stagebox_enable_vnc | bool
+  ansible.builtin.stat:
+    path: /usr/bin/raspi-config
+  register: vnc_raspi_config_bin
+
+- name: Fail when VNC is requested on a non-Raspberry Pi OS image
+  ansible.builtin.fail:
+    msg: >-
+      stagebox_enable_vnc is true but /usr/bin/raspi-config is missing.
+      Install Raspberry Pi OS or set stagebox_enable_vnc: false.
+  when:
+    - stagebox_enable_vnc | bool
+    - not vnc_raspi_config_bin.stat.exists
+
+- name: Install VNC packages
+  when: stagebox_enable_vnc | bool
+  ansible.builtin.apt:
+    name:
+      - realvnc-vnc-server
+      - wayvnc
+    state: present
+    update_cache: true
+
+- name: Ensure system wayvnc config directory exists
+  ansible.builtin.file:
+    path: /etc/wayvnc
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: stagebox_enable_vnc | bool
+
+- name: Deploy wayvnc config for remote TigerVNC / RealVNC clients
+  ansible.builtin.template:
+    src: wayvnc.config.j2
+    dest: /etc/wayvnc/config
+    owner: root
+    group: root
+    mode: "0644"
+    backup: true
+  when: stagebox_enable_vnc | bool
+  notify: Restart VNC services
+
+- name: Read VNC enabled state
+  ansible.builtin.command:
+    cmd: raspi-config nonint get_vnc
+  register: vnc_enabled_state
+  changed_when: false
+  failed_when: false
+  when: stagebox_enable_vnc | bool
+
+- name: Enable VNC with raspi-config
+  ansible.builtin.command:
+    cmd: raspi-config nonint do_vnc 0
+  when:
+    - stagebox_enable_vnc | bool
+    - vnc_enabled_state.rc != 0
+  changed_when: vnc_enabled_state.rc != 0
+  notify: Restart VNC services
+
+- name: Disable RealVNC X11 service (frees TCP 5900 for wayvnc on Wayland)
+  ansible.builtin.systemd:
+    name: vncserver-x11-serviced.service
+    enabled: false
+    state: stopped
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_disable_realvnc_x11_service | bool
+  notify: Restart VNC services
+
+- name: Ensure RealVNC X11 service is enabled
+  when:
+    - stagebox_enable_vnc | bool
+    - not stagebox_vnc_disable_realvnc_x11_service | bool
+  ansible.builtin.systemd:
+    name: vncserver-x11-serviced.service
+    enabled: true
+    state: started
+  failed_when: false
+
+- name: Ensure wayvnc is enabled when present
+  ansible.builtin.systemd:
+    name: wayvnc.service
+    enabled: true
+    state: started
+  register: vnc_wayvnc_service
+  failed_when: false
+  when: stagebox_enable_vnc | bool
+
+- name: Ensure wayvnc control service is enabled when present
+  ansible.builtin.systemd:
+    name: wayvnc-control.service
+    enabled: true
+    state: started
+  when:
+    - stagebox_enable_vnc | bool
+    - vnc_wayvnc_service is succeeded
+  failed_when: false
+
+- name: Check for RealVNC virtual mode helper
+  ansible.builtin.stat:
+    path: /usr/bin/vncserver-virtual
+  register: vnc_realvnc_virtual_binary
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "realvnc"
+
+- name: Install TigerVNC virtual desktop packages
+  ansible.builtin.apt:
+    name:
+      - tigervnc-standalone-server
+      - tigervnc-tools
+      - openbox
+    state: present
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "tigervnc"
+
+- name: Fail when RealVNC virtual backend is unavailable
+  ansible.builtin.fail:
+    msg: >-
+      stagebox_vnc_virtual_backend is realvnc but /usr/bin/vncserver-virtual is missing.
+      Set stagebox_vnc_virtual_backend: tigervnc (recommended on Pi OS Wayland).
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "realvnc"
+    - not vnc_realvnc_virtual_binary.stat.exists
+
+- name: Ensure kiosk user TigerVNC config directory exists
+  ansible.builtin.file:
+    path: "/home/{{ stagebox_kiosk_user }}/.config/tigervnc"
+    state: directory
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0700"
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "tigervnc"
+
+- name: Deploy TigerVNC xstartup session
+  ansible.builtin.template:
+    src: vnc-xstartup.j2
+    dest: "/home/{{ stagebox_kiosk_user }}/.config/tigervnc/xstartup"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0755"
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "tigervnc"
+  notify: Restart stagebox virtual VNC
+
+- name: Deploy TigerVNC server defaults
+  ansible.builtin.template:
+    src: vncserver-config.j2
+    dest: "/home/{{ stagebox_kiosk_user }}/.config/tigervnc/config"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "tigervnc"
+  notify: Restart stagebox virtual VNC
+
+- name: Require a site password for the TigerVNC programming desktop
+  ansible.builtin.assert:
+    that:
+      - stagebox_vnc_virtual_password | length > 0
+      - stagebox_vnc_virtual_password != "changeme"
+    fail_msg: Set a unique stagebox_vnc_virtual_password before enabling the programming desktop.
+    quiet: true
+  no_log: true
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "tigervnc"
+
+- name: Set TigerVNC password for virtual desktop
+  ansible.builtin.shell:
+    cmd: >-
+      set -o pipefail;
+      umask 077 &&
+      printf '%s\n' {{ stagebox_vnc_virtual_password | quote }} |
+      /usr/bin/tigervncpasswd -f > /home/{{ stagebox_kiosk_user }}/.config/tigervnc/passwd;
+      test -s /home/{{ stagebox_kiosk_user }}/.config/tigervnc/passwd
+    executable: /bin/bash
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  register: vnc_passwd_update
+  changed_when: true
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "tigervnc"
+  no_log: true
+  notify: Restart stagebox virtual VNC
+
+- name: Secure TigerVNC password file permissions
+  ansible.builtin.file:
+    path: "/home/{{ stagebox_kiosk_user }}/.config/tigervnc/passwd"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0600"
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "tigervnc"
+
+- name: Deploy TigerVNC virtual desktop user service
+  ansible.builtin.template:
+    src: stagebox-vnc-virtual.service.j2
+    dest: "{{ stagebox_user_unit_dir }}/{{ stagebox_vnc_virtual_unit }}"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "tigervnc"
+  notify: Restart stagebox virtual VNC
+
+- name: Deploy RealVNC virtual desktop user service
+  ansible.builtin.template:
+    src: stagebox-vnc-virtual-realvnc.service.j2
+    dest: "{{ stagebox_user_unit_dir }}/{{ stagebox_vnc_virtual_unit }}"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+    - stagebox_vnc_virtual_backend == "realvnc"
+  notify: Restart stagebox virtual VNC
+
+- name: Enable virtual programming desktop for kiosk user
+  ansible.builtin.systemd:
+    name: "{{ stagebox_vnc_virtual_unit }}"
+    enabled: "{{ stagebox_vnc_virtual_autostart | bool }}"
+    state: "{{ 'started' if stagebox_vnc_virtual_autostart | bool else 'stopped' }}"
+    scope: user
+    daemon_reload: true
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  when:
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool

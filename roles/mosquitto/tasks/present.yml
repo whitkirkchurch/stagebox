@@ -1,0 +1,159 @@
+---
+- name: Validate broker credentials and LAN binding
+  ansible.builtin.assert:
+    that:
+      - stagebox_mqtt_password | default('') | length >= 16
+      - stagebox_mqtt_password is not match('^(change-this-|<.*>$)')
+      - stagebox_mqtt_user is regex('[a-zA-Z0-9_-]+', match_type='fullmatch')
+      - stagebox_mqtt_port | string is regex('[0-9]+', match_type='fullmatch')
+      - stagebox_mqtt_port | int >= 1 and stagebox_mqtt_port | int <= 65535
+      - not (groups['tasmota'] | default([])) or stagebox_mqtt_port | int >= 2
+      - stagebox_mqtt_user not in (groups['shelly'] | default([]))
+      - stagebox_mqtt_user not in (groups['tasmota'] | default([]))
+      - groups['shelly'] | default([]) | intersect(groups['tasmota'] | default([])) | length == 0
+      - >-
+        (groups['shelly'] | default([]) | union(groups['tasmota'] | default([]))) | length == 0 or
+        (stagebox_mqtt_lan_address is match('^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)') and
+        stagebox_mqtt_lan_address is regex('((0|[1-9][0-9]{0,2})\.){3}(0|[1-9][0-9]{0,2})', match_type='fullmatch') and
+        stagebox_mqtt_lan_address.split('.') | map('int') | max <= 255)
+      - "':' not in (stagebox_mqtt_password | default(''))"
+      - stagebox_mqtt_password is not search('[\x00-\x1f\x7f]')
+    quiet: true
+    fail_msg: Configure a private LAN broker address and replace example MQTT passwords with strong secrets.
+  no_log: true
+
+- name: Validate device identities and credentials
+  ansible.builtin.assert:
+    that:
+      - item is regex('[a-zA-Z0-9_-]+', match_type='fullmatch')
+      - hostvars[item].stagebox_shelly_mqtt_password | default('') | length >= 16
+      - hostvars[item].stagebox_shelly_mqtt_password is not match('^(change-this-|<.*>$)')
+      - "':' not in hostvars[item].stagebox_shelly_mqtt_password"
+      - hostvars[item].stagebox_shelly_mqtt_password is not search('[\x00-\x1f\x7f]')
+    quiet: true
+    fail_msg: Replace each device's example MQTT password with a strong secret.
+  loop: "{{ groups['shelly'] | default([]) }}"
+  no_log: true
+
+- name: Require distinct passwords for all broker accounts
+  ansible.builtin.assert:
+    that: mosquitto_account_passwords | unique(case_sensitive=true) | length == mosquitto_account_passwords | length
+    quiet: true
+    fail_msg: Every MQTT account must have a distinct password, including Stagebox and each device.
+  vars:
+    mosquitto_account_passwords: >-
+      {{ [stagebox_mqtt_password] + (groups['shelly'] | default([]) |
+      map('extract', hostvars, 'stagebox_shelly_mqtt_password') | list) +
+      (groups['tasmota'] | default([]) | map('extract', hostvars, 'stagebox_tasmota_mqtt_password') |
+      map('default', '') | list) }}
+  no_log: true
+
+- name: Validate Tasmota identities and credentials
+  ansible.builtin.assert:
+    that:
+      - item is regex('[a-zA-Z0-9_-]{1,20}', match_type='fullmatch')
+      - item not in ['0', '1']
+      - >-
+        hostvars[item].stagebox_tasmota_mqtt_password | default('') is
+        regex('[a-zA-Z0-9]{16,32}', match_type='fullmatch')
+      - >-
+        hostvars[item].stagebox_tasmota_mqtt_password | default('') is not
+        search(stagebox_tasmota_password_placeholder_pattern)
+    quiet: true
+    fail_msg: >-
+      Tasmota needs an inventory ID of at most 20 safe characters, excluding 0 and 1, and a unique
+      ASCII alphanumeric password of 16 to 32 characters.
+  loop: "{{ groups['tasmota'] | default([]) }}"
+  no_log: true
+
+- name: Install Mosquitto and diagnostic clients
+  ansible.builtin.apt:
+    name: [mosquitto, mosquitto-clients]
+    state: present
+
+# Render to a temporary file, hash in place and compare before installing. The random password
+# salts must not cause a broker restart (and break Shelly connections) on every Ansible run.
+- name: Inspect installed password file
+  ansible.builtin.stat:
+    path: /etc/mosquitto/stagebox.passwd
+  register: mosquitto_password_file
+
+- name: Inspect credential fingerprint
+  ansible.builtin.slurp:
+    src: /etc/mosquitto/stagebox.credentials.sha256
+  register: mosquitto_fingerprint
+  failed_when: false
+  changed_when: false
+  no_log: true
+
+- name: Install changed broker passwords securely
+  no_log: true
+  when: >-
+    not mosquitto_password_file.stat.exists or
+    (mosquitto_fingerprint.content | default('') | b64decode | trim) !=
+    (lookup('template', 'stagebox.passwd.j2') | hash('sha256'))
+  block:
+    - name: Create temporary broker password file
+      ansible.builtin.tempfile:
+        state: file
+      register: mosquitto_password_temp
+
+    - name: Render temporary plaintext broker passwords
+      ansible.builtin.template:
+        src: stagebox.passwd.j2
+        dest: "{{ mosquitto_password_temp.path }}"
+        mode: "0600"
+      no_log: true
+
+    - name: Hash broker passwords
+      ansible.builtin.command:
+        argv: [mosquitto_passwd, -U, "{{ mosquitto_password_temp.path }}"]
+      changed_when: false
+      no_log: true
+
+    - name: Deploy hashed broker passwords
+      ansible.builtin.copy:
+        src: "{{ mosquitto_password_temp.path }}"
+        remote_src: true
+        dest: /etc/mosquitto/stagebox.passwd
+        owner: root
+        group: mosquitto
+        mode: "0640"
+      notify: Restart mosquitto
+      no_log: true
+
+    - name: Record installed credential fingerprint
+      ansible.builtin.copy:
+        content: "{{ lookup('template', 'stagebox.passwd.j2') | hash('sha256') }}\n"
+        dest: /etc/mosquitto/stagebox.credentials.sha256
+        owner: root
+        group: root
+        mode: "0600"
+      no_log: true
+  always:
+    - name: Remove temporary passwords
+      ansible.builtin.file:
+        path: "{{ mosquitto_password_temp.path }}"
+        state: absent
+      when: mosquitto_password_temp.path is defined
+
+- name: Deploy broker config and topic permissions
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: mosquitto
+    mode: "0640"
+  loop:
+    - { src: stagebox.conf.j2, dest: /etc/mosquitto/conf.d/stagebox.conf }
+    - { src: stagebox.acl.j2, dest: /etc/mosquitto/stagebox.acl }
+  notify: Restart mosquitto
+
+- name: Reconcile managed broker firewall rules
+  ansible.builtin.include_tasks: firewall.yml
+
+- name: Enable and start broker
+  ansible.builtin.systemd:
+    name: mosquitto
+    enabled: true
+    state: started

@@ -1,0 +1,7 @@
+---
+galaxy_info:
+  author: Whitkirk Church
+  description: FastAPI lighting and power controller with a native touchscreen dashboard
+  license: MIT
+  min_ansible_version: "2.16"
+dependencies: []

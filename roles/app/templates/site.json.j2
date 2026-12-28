@@ -1,0 +1,30 @@
+{% set devices = [] %}
+{% for name in groups['shelly'] | default([]) %}
+{% set hv = hostvars[name] %}
+{% set heartbeat_ms = hv.stagebox_shelly_heartbeat_expect_ms | default(stagebox_shelly_heartbeat_expect_ms) | int %}
+{% set _ = devices.append({
+  'name': name,
+  'label': hv.stagebox_power_label | default(name),
+  'lighting': hv.stagebox_power_lighting | default(stagebox_device_defaults.lighting),
+  'topic': 'stagebox/power/' ~ name,
+  'heartbeatMs': heartbeat_ms,
+  'replyTimeoutMs': hv.stagebox_power_reply_timeout_ms | default([stagebox_device_defaults.replyTimeoutMs | int, heartbeat_ms] | min) | int
+}) %}
+{% endfor %}
+{{ {
+  'pin': app_maintenance_pin,
+  'powerDevices': devices,
+  'powerGroups': stagebox_power_groups,
+  'mqtt': {
+    'host': '127.0.0.1', 'port': stagebox_mqtt_port,
+    'username': stagebox_mqtt_user, 'password': stagebox_mqtt_password | default('')
+  },
+  'qlc_url': 'ws://127.0.0.1:' ~ stagebox_qlc_port ~ '/qlcplusWS',
+  'qlc_dmx_recovery_script': stagebox_qlc_dmx_recovery_script,
+  'reboot_script': app_reboot_script,
+  'blank_dismiss_script': app_blank_dismiss_script,
+  'host_info_script': app_host_info_script,
+  'bluetooth': {'adapter': app_bluetooth_adapter, 'name': app_bluetooth_name, 'pairing_timeout': app_bluetooth_pairing_timeout} if app_bluetooth_enabled else none,
+  'panel_health_script': stagebox_stack_health_script,
+  'audio': {'runtime_dir': app_audio_runtime_dir, 'sink': app_audio_sink, 'music': app_audio_music_path, 'noise_dir': app_audio_noise_dir} if app_audio_enabled else none
+} | combine({'internet_check_urls': app_internet_check_urls} if app_internet_check_urls is not none else {}) | to_nice_json }}

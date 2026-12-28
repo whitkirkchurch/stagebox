@@ -1,0 +1,47 @@
+---
+# Standalone bulbs, not Shelly power devices. See docs/tasmota.md.
+- name: Require Tasmota inventory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require at least one bulb
+      ansible.builtin.assert:
+        that: groups['tasmota'] | default([]) | length > 0
+        fail_msg: Add bulbs to the tasmota group; see inventory/hosts.yml.example.
+        quiet: true
+
+- name: Provision IoTorero Tasmota bulbs
+  hosts: tasmota
+  connection: local
+  gather_facts: false
+  become: false
+  serial: 1
+  any_errors_fatal: true
+  vars_files:
+    - >-
+      {{ lookup('ansible.builtin.env', 'STAGEBOX_SITE_DIR',
+                default=playbook_dir ~ '/..') }}/inventory/group_vars/stagebox/vars.yml
+  pre_tasks:
+    - name: Load shared MQTT defaults
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../roles/common/defaults/main.yml"
+        name: tasmota_common_defaults
+      no_log: true
+      tags: [always]
+
+    - name: Apply shared MQTT defaults without overriding inventory
+      ansible.builtin.set_fact:
+        "{{ item }}": >-
+          {{ hostvars[inventory_hostname][item] |
+          default(lookup('ansible.builtin.vars', item, default=tasmota_common_defaults[item])) }}
+      loop:
+        - stagebox_mqtt_port
+        - stagebox_mqtt_lan_address
+        - stagebox_mqtt_user
+        - stagebox_tasmota_password_placeholder_pattern
+      no_log: true
+      tags: [always]
+  roles:
+    - role: tasmota
+      tags: [tasmota]

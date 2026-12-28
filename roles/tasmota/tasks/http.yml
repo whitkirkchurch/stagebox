@@ -1,0 +1,29 @@
+---
+# Never retry writes: a lost response does not imply the command was not executed.
+- name: Execute Tasmota command with factory-reset Referer protection
+  ansible.builtin.uri:
+    url: >-
+      {{ 'http://' ~ tasmota_address ~ '/cm?cmnd=' ~ (tasmota_command | urlencode) ~
+      ('' if tasmota_probe_unauthenticated | default(false) else
+      '&user=admin&password=' ~ (tasmota_auth | urlencode)) }}
+    method: GET
+    headers:
+      Referer: "http://{{ tasmota_address }}/"
+    return_content: true
+    follow_redirects: none
+    use_proxy: false
+    use_netrc: false
+    timeout: "{{ tasmota_http_timeout }}"
+  register: tasmota_http
+  changed_when: not (tasmota_query | default(false) | bool)
+  failed_when: >-
+    not (tasmota_probe_unauthenticated | default(false) and tasmota_http.status | default(-1) == 401) and
+    (tasmota_http.status | default(-1) != 200 or
+    tasmota_http.json | default(none) is not mapping or
+    (tasmota_http.json | default({}) | length == 0 and
+    not (tasmota_command is match('^Backlog(3)? ') and not (tasmota_query | default(false) | bool))) or
+    (tasmota_http.json.keys() | map('lower') | intersect(['command', 'error']) | length > 0))
+  until: tasmota_http is succeeded
+  retries: "{{ tasmota_read_attempts if tasmota_query | default(false) | bool else 0 }}"
+  delay: "{{ tasmota_read_delay }}"
+  no_log: true

@@ -1,0 +1,103 @@
+---
+# Use as a template for a separate site and keep secret values in Ansible Vault.
+# Only per-site values, secrets and behaviour switches are listed here. Any variable not mentioned has a
+# default in roles/*/defaults/main.yml (all are listed in docs/variables.md); set one here to override it.
+
+# --- Site values ---
+# SSH login created in Raspberry Pi Imager.
+ansible_user: pi
+# Private key on the control machine.
+ansible_ssh_private_key_file: ~/.ssh/stagebox_pi_ed25519
+# CIDR that may reach SSH, Stagebox and VNC when UFW is enabled.
+stagebox_admin_cidr: "192.168.1.0/24"
+# Login user on the Pi; must match ansible_user (the user created in Raspberry Pi Imager).
+stagebox_kiosk_user: pi
+# Timezone set on the Pi.
+stagebox_timezone: Europe/London
+# Your control machine's public key (cat ~/.ssh/stagebox_pi_ed25519.pub); playbooks/bootstrap-ssh-key.yml installs it.
+stagebox_admin_ssh_public_key: ""
+
+# --- Secrets: change every one of these before the first run ---
+# Maintenance PIN (convenience gating for the touchscreen; stored in private site.json).
+app_maintenance_pin: ""
+# Password for the VNC programming desktop; replace the known default before provisioning.
+stagebox_vnc_virtual_password: changeme
+
+# --- Behaviour (defaults shown) ---
+# Reboot at the end of site.yml (otherwise kiosk and QLC+ restart without a full reboot).
+stagebox_reboot_after_run: false
+# Enable UFW; leave off until key-based SSH from stagebox_admin_cidr works.
+stagebox_enable_ufw: false
+# Run an apt dist-upgrade (tags common or update).
+stagebox_apt_upgrade: false
+# Allow SSH password logins; set false once key login works.
+stagebox_ssh_password_authentication: true
+# Allow SSH key logins; keep true so hardening never disables the bootstrap key.
+stagebox_ssh_pubkey_authentication: true
+
+# --- Optional ---
+# Enable after choosing the USB card ID and commissioning the digital ceiling; see docs/audio.md.
+# app_audio_enabled: true
+# app_audio_alsa_card: Device
+# app_audio_ceiling_db: <commissioned value between -60 and -1>
+# Optional hardware mixer control name reported by amixer -c Device scontrols.
+# app_audio_mixer_control: Speaker
+
+# updown.io ping URL for the watchdog; create a check, copy its ping URL, set the grace period above 6h (e.g. 8h).
+# stagebox_updown_ping_url: "https://updown.io/xxxxx/your-token"
+# How often the watchdog sends a regular ping, in addition to health-change reports.
+# stagebox_watchdog_interval: "6h"
+# How often local health is checked for changes between regular pings.
+# stagebox_watchdog_check_interval: "1min"
+
+# Shelly Gen2 Plus Plug (fixtures power). See docs/shelly.md. Provision over HTTP RPC from the
+# control machine with: .venv/bin/ansible-playbook playbooks/shelly.yml
+# Each device is a named host of the "shelly" group in hosts.yml.
+
+# WiFi SSID for the plug to join.
+# stagebox_shelly_wifi_ssid: ""
+# WiFi password for the plug.
+# stagebox_shelly_wifi_password: ""
+# HTTP auth user, if the plug has authentication enabled.
+# stagebox_shelly_rpc_user: ""
+# HTTP auth password, if the plug has authentication enabled.
+# stagebox_shelly_rpc_password: ""
+
+# Standalone IoTorero bulbs (Tasmota 16 ESP32C3); see docs/tasmota.md.
+# The dedicated playbook explicitly loads this private stagebox vars file.
+# Shared SSID: ASCII letters/digits/underscore/period/hyphen, 1-32 characters; not 0 or 1.
+# tasmota_wifi_ssid: "Your-Lighting_LAN.2"
+# Shared WiFi password: 8-63 printable ASCII chars; no whitespace, semicolons, braces or double quotes.
+# tasmota_wifi_password: "<wifi-password-from-vault>"
+# Desired admin password: separate random ASCII alphanumeric, 16-32 characters.
+# tasmota_web_password: "<web-password-from-vault>"
+# Current admin password defaults to tasmota_web_password; it may contain specials.
+# For a factory-reset bulb ONLY, explicitly pass tasmota_http_password="".
+# After partial provisioning, use the bulb's actual current password instead.
+# tasmota_http_password: "{{ tasmota_web_password }}"
+# Optional initial AP override; limit to one bulb. ansible_host stays its LAN address.
+# tasmota_http_host: "192.168.4.1"
+# Set true only when intentionally rotating masked WiFi/MQTT secrets without
+# changing SSID/broker identity; return to false after successful rotation.
+# tasmota_rotate_passwords: false
+# Each bulb needs its own stagebox_tasmota_mqtt_password in private hosts inventory;
+# the MQTT username is inventory_hostname. Never reuse web/WiFi/broker/device secrets.
+
+# Reserved private Pi LAN address for the MQTT listener and managed device clients.
+stagebox_mqtt_lan_address: "{{ hostvars[groups['stagebox'][0]].ansible_host }}"
+# Stagebox broker account password; replace with a random secret (16+ characters).
+stagebox_mqtt_password: change-this-broker-password
+# Every Shelly needs its own stagebox_shelly_mqtt_password in local host_vars (see docs/shelly.md).
+
+# One audio control; members list the power-on order, reversed for power-off.
+stagebox_power_groups:
+  - name: audio
+    label: Sound
+    members: [shelly-audio-rack, shelly-speakers]
+    delay_ms: 2000
+
+# The Pi receives Bluetooth audio through the same limited path as the stereo test.
+# Enabled automatically with app_audio_enabled; set false to disable receiving.
+# app_bluetooth_enabled: false
+app_bluetooth_name: Stagebox
+app_bluetooth_pairing_timeout: 120

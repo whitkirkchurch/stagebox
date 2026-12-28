@@ -1,0 +1,143 @@
+// Local watchdog: MQTT transport never substitutes for periodic desired-state heartbeats.
+// Shelly mJS: avoid modern JS syntax. No commands or script state are retained.
+let SWITCH_ID = {{ stagebox_shelly_switch_id | int }};
+let BEAT_MS = {{ stagebox_shelly_heartbeat_expect_ms | int }};
+let MISS_LIMIT = {{ stagebox_shelly_heartbeat_miss_limit | int }};
+let GRACE_MS = {{ shelly_watchdog_grace_ms | int }};
+let TOPIC = {{ ('stagebox/power/' ~ inventory_hostname) | to_json }};
+let lastBeat = Shelly.getComponentStatus("sys").uptime;
+let session = "";
+let sequence = 0;
+let connected = false;
+let reportedActual = null;
+let switchBusy = false;
+let desiredOn = Shelly.getComponentStatus("switch:" + SWITCH_ID).output === true;
+let watchdogOff = false;
+let ledLit = true;
+let ledMethod = "";
+let ledApplied = "";
+let ledBusy = false;
+
+function uptime() {
+  return Shelly.getComponentStatus("sys").uptime;
+}
+function expired() {
+  return uptime() - lastBeat >= (BEAT_MS * MISS_LIMIT + GRACE_MS) / 1000;
+}
+function updateLED() {
+  if (ledMethod === "" || ledBusy) return;
+  let state = desiredOn ? "on" : "off";
+  if (watchdogOff) state = ledLit ? "lost-lit" : "lost-dark";
+  if (state === ledApplied) return;
+  let rgb = desiredOn ? [0, 100, 0] : [100, 0, 0];
+  let brightness = {{ stagebox_shelly_led_brightness | int }};
+  if (watchdogOff) {
+    rgb = [100, 0, 100];
+    brightness = ledLit ? 100 : 0;
+  }
+  let color = { rgb: rgb, brightness: brightness };
+  let colors = {};
+  // Both output states use heartbeat intent, even if a relay call fails.
+  colors["switch:" + SWITCH_ID] = { on: color, off: color };
+  ledBusy = true;
+  // Replace native consumption colours and disable the night-mode override.
+  // https://shelly-api-docs.shelly.cloud/gen2/Devices/Gen2/ShellyPlusPlugUK/#configuration
+  Shelly.call(ledMethod, { config: { leds: {
+    mode: "switch", colors: colors, night_mode: { enable: false }
+  } } }, function (result, error) {
+    ledBusy = false;
+    if (error !== 0) return; // Retry on the next tick without blocking the watchdog.
+    ledApplied = state;
+    updateLED(); // A heartbeat may have arrived while the LED call was pending.
+  });
+}
+// Plug models have different UI namespaces; discover the one exposed by this firmware.
+Shelly.call("Shelly.ListMethods", {}, function (result, error) {
+  if (error !== 0) return;
+  for (let i = 0; i < result.methods.length; i++) {
+    let method = result.methods[i];
+    if (method.indexOf("PLUG") === 0 && method.indexOf("_UI.SetConfig") > 0) {
+      ledMethod = method;
+      updateLED();
+      return;
+    }
+  }
+});
+function report(request) {
+  if (!connected) return;
+  reportedActual = Shelly.getComponentStatus("switch:" + SWITCH_ID).output;
+  sequence += 1;
+  let payload = {
+    session: session, sequence: sequence,
+    actual: reportedActual
+  };
+  if (typeof request === "string" && request !== "") payload.request = request;
+  MQTT.publish(TOPIC + "/state", JSON.stringify(payload), 0, false);
+}
+function applySwitch(on, failSafe, request) {
+  if (switchBusy) {
+    if (!failSafe) report(request);
+    return;
+  }
+  // A heartbeat confirms intent; only a changed output needs a relay RPC.
+  if (Shelly.getComponentStatus("switch:" + SWITCH_ID).output === on) {
+    report(request);
+    return;
+  }
+  switchBusy = true;
+  // Confirm receipt even while the relay RPC is pending. Output confirmation follows.
+  if (!failSafe) report(request);
+  Shelly.call("Switch.Set", { id: SWITCH_ID, on: on }, function () {
+    switchBusy = false;
+    // Read confirmed output even on failure; never echo a requested state as actual.
+    if (failSafe && expired() && !watchdogOff &&
+        Shelly.getComponentStatus("switch:" + SWITCH_ID).output === false) {
+      watchdogOff = true;
+      ledLit = true;
+      updateLED();
+    }
+    report();
+    // A newer heartbeat may have changed intent while this RPC was pending.
+    if (!expired() && desiredOn !== on) applySwitch(desiredOn);
+  });
+}
+// Discovery is read-only and never renews the watchdog deadline.
+MQTT.subscribe(TOPIC + "/get", function (topic, message) {
+  let query;
+  try { query = JSON.parse(message); } catch (e) { return; }
+  if (query && typeof query === "object") report(query.request);
+});
+MQTT.subscribe(TOPIC + "/set", function (topic, message) {
+  let command;
+  try { command = JSON.parse(message); } catch (e) { return; }
+  // A new random session on each broker connection rejects retained/replayed commands.
+  if (!command || !connected || command.session !== session || typeof command.on !== "boolean") return;
+  lastBeat = uptime();
+  desiredOn = command.on;
+  watchdogOff = false;
+  updateLED();
+  applySwitch(command.on, false, command.request);
+});
+Shelly.addStatusHandler(function (event) {
+  // Power/voltage telemetry also uses switch:0; publish only relay changes.
+  if (event.component === "switch:" + SWITCH_ID &&
+      Shelly.getComponentStatus("switch:" + SWITCH_ID).output !== reportedActual) report();
+});
+function onConnect() {
+  session = String(uptime()) + "-" + String(Math.random());
+  sequence = 0;
+  connected = true;
+  report();
+}
+// Events catch reconnects shorter than a watchdog tick. Reconnecting is not a heartbeat.
+MQTT.setConnectHandler(onConnect);
+MQTT.setDisconnectHandler(function () { connected = false; session = ""; });
+if (MQTT.isConnected()) onConnect();
+Timer.set(1000, true, function () {
+  // One second purple, one second dark, until a valid heartbeat resumes.
+  if (watchdogOff) ledLit = !ledLit;
+  updateLED();
+  // Monotonic uptime works even if NTP is unavailable or the clock changes.
+  // Retry failed OFF calls and correct an external ON, but leave confirmed OFF alone.
+  if (expired() && Shelly.getComponentStatus("switch:" + SWITCH_ID).output !== false) applySwitch(false, true);
+});

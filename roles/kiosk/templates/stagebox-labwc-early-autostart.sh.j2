@@ -1,0 +1,7 @@
+#!/bin/sh
+# Managed by Ansible — first paint on labwc startup (before pcmanfm / wf-panel-pi).
+set -eu
+/usr/bin/swaybg -c '#000000' &
+{% if kiosk_boot_guard | bool %}
+( /usr/local/bin/stagebox-boot-guard.sh run ) &
+{% endif %}

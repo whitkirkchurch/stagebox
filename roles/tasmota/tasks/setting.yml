@@ -1,0 +1,27 @@
+---
+- name: Read managed setting
+  ansible.builtin.include_tasks: http.yml
+  vars:
+    tasmota_command: "{{ tasmota_setting.command }}"
+    tasmota_query: true
+  no_log: true
+
+- name: Require expected setting response
+  ansible.builtin.assert:
+    that: tasmota_setting.key | default(tasmota_setting.command) in tasmota_http.json
+    quiet: true
+  no_log: true
+
+- name: Queue changed setting or verify applied value
+  ansible.builtin.set_fact:
+    tasmota_pending: >-
+      {{ tasmota_pending + [tasmota_setting.command ~ ' ' ~ tasmota_setting.value]
+      if tasmota_actual | string != tasmota_setting.value | string else tasmota_pending }}
+  vars:
+    tasmota_raw: "{{ tasmota_http.json[tasmota_setting.key | default(tasmota_setting.command)] }}"
+    # WifiConfig returns {"4": "Retry"}; Webserver returns prose, not its numeric mode.
+    tasmota_actual: >-
+      {{ (tasmota_raw.keys() | first) if tasmota_raw is mapping else
+      ('2' if tasmota_raw is search('(?i)active for admin ') else tasmota_raw)
+      if tasmota_setting.command == 'Webserver' else tasmota_raw }}
+  no_log: true

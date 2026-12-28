@@ -1,0 +1,137 @@
+---
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.38.0
+    hooks:
+      - id: yamllint
+        args: [-c, .yamllint.yml]
+
+  - repo: https://github.com/ansible/ansible-lint
+    rev: v26.11.1
+    hooks:
+      - id: ansible-lint
+        additional_dependencies:
+          # Pin matches pyproject.toml; Renovate group "ansible toolchain".
+          - ansible-core==2.21.5
+
+  # pre-commit/mirrors-prettier is archived; rbubley/mirrors-prettier tracks release Prettier versions.
+  - repo: https://github.com/rbubley/mirrors-prettier
+    rev: v3.10.3
+    hooks:
+      - id: prettier
+        types_or: [yaml, json, markdown]
+      - id: prettier
+        alias: prettier-dashboard
+        name: Dashboard asset formatting
+        files: ^src/stagebox/static/
+        types_or: [javascript, css, html]
+
+  - repo: https://github.com/woodruffw/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.8
+    hooks:
+      - id: ruff-check
+      - id: ruff-format
+
+  - repo: https://github.com/astral-sh/uv-pre-commit
+    rev: 0.14.0
+    hooks:
+      - id: uv-lock
+        args: [--check]
+
+  - repo: https://github.com/renovatebot/pre-commit-hooks
+    rev: 45.48.0
+    hooks:
+      - id: renovate-config-validator
+        args: [--strict]
+        pass_filenames: false
+
+  - repo: https://github.com/pre-commit/mirrors-mypy
+    rev: v2.5.0
+    hooks:
+      - id: mypy
+        # Use the canonical project environment, including runtime libraries and stubs.
+        entry: uv run --locked --group dev mypy
+        args: []
+        types_or: []
+        pass_filenames: false
+        files: ^(src/stagebox/.*\.py|pyproject\.toml|uv\.lock)$
+        additional_dependencies: [uv]
+
+  - repo: local
+    hooks:
+      # Renders *.sh.j2 with role defaults + example inventory, then shellcheck.
+      # enclosure/ is intentionally out of scope for now.
+      - id: shellcheck-rendered
+        name: shellcheck (incl. rendered Jinja templates)
+        language: python
+        entry: python scripts/lint-shell.py
+        pass_filenames: false
+        files: ^(roles|scripts|files|playbooks|inventory)/
+        additional_dependencies:
+          - ansible-core==2.22.1
+          - shellcheck-py==0.12.0.1
+
+      # Each role variable has one owner; shared ones live in roles/common/defaults.
+      - id: role-variables
+        name: Role variable ownership
+        language: python
+        entry: python scripts/check-role-variables.py
+        pass_filenames: false
+        files: ^(roles/.*/(defaults|tasks|handlers|templates|meta)/|scripts/check-role-variables\.py)
+        additional_dependencies:
+          - pyyaml
+
+      # Rewrites the generated tables in docs/ from role defaults, meta, site.yml, tasks and screenshot cases,
+      # and fails on broken relative links. A rewrite fails the hook; stage the result and rerun.
+      - id: generated-docs
+        name: Generated docs and links
+        language: python
+        entry: python scripts/generate-docs.py
+        pass_filenames: false
+        files: ^(roles/.*/(defaults|tasks|meta)/.*\.yml|roles/[^/]+/(files|templates)/.*|files/qlcplus/(fixtures|rgbscripts)/.*|files/qlcplus/[^/]+\.qxw|playbooks/site\.yml|inventory/.*\.example|docs/.*\.md|README\.md|AGENTS\.md|scripts/(generate-docs|stagebox_render)\.py|tests/acceptance/screenshots/cases\.json)$
+        additional_dependencies:
+          - ansible-core==2.22.1
+          - pyyaml
+
+      - id: qlc-functions
+        name: QLC expected functions
+        language: python
+        entry: uv run --locked --group dev python scripts/generate-colour-cycle-matrix-functions.py --check
+        pass_filenames: false
+        files: ^(src/stagebox/(config|cycles|functions|workspace)\.py|roles/app/defaults/main\.yml|files/qlcplus/.*|scripts/generate-colour-cycle-matrix-functions\.py|pyproject\.toml|uv\.lock)$
+        additional_dependencies: [uv]
+
+      # Fail on unreviewed edits or missing scenario identities before running the full suite in CI.
+      - id: acceptance-contracts
+        name: Gherkin contract coverage
+        language: node
+        entry: node tests/acceptance/coverage.mjs
+        pass_filenames: false
+        files: ^(specs/features/.*|tests/acceptance/.*)$
+        additional_dependencies:
+          - "@cucumber/gherkin@43.1.2"
+          - "@cucumber/messages@35.0.0"
+
+      - id: eslint
+        name: eslint
+        language: node
+        entry: eslint --max-warnings=0
+        files: \.(js|cjs|mjs)$
+        additional_dependencies:
+          - eslint@10.17.0
+          - "@eslint/js@10.0.1"
+          - globals@17.15.0

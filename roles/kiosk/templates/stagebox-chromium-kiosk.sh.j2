@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Chromium --kiosk is unreliable on labwc native Wayland; use XWayland on :0.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+stagebox_export_x11_env "${DISPLAY:-:0}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+export XDG_RUNTIME_DIR="${STAGEBOX_RUNTIME_DIR}"
+
+PROFILE="{{ kiosk_chromium_user_data_dir }}"
+URL="{{ stagebox_kiosk_url }}"
+CONFIG_REFRESH_INTERVAL_SECONDS={{ kiosk_config_refresh_interval_seconds }}
+WATCHED_FILES=(
+  "{{ app_config_dir }}/site.json"
+  "{{ app_config_dir }}/dashboard.json"
+)
+declare -A LAST_MTIME=()
+
+file_mtime() {
+  stat -c '%y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null || echo 0
+}
+
+remember_mtime() {
+  local file="$1"
+  if [[ -f "${file}" ]]; then
+    LAST_MTIME["${file}"]="$(file_mtime "${file}")"
+  fi
+}
+
+launch_chromium() {
+  /usr/bin/chromium \
+    --user-data-dir="${PROFILE}" \
+    --ozone-platform=x11 \
+    --kiosk \
+    --no-first-run \
+    --hide-scrollbars \
+    --noerrdialogs \
+    --disable-infobars \
+    --disable-session-crashed-bubble \
+    --disable-features=TranslateUI \
+    --password-store=basic \
+    --check-for-update-interval=31536000 \
+    "${URL}" &
+  chromium_pid=$!
+}
+
+watch_for_config_changes() {
+  local file mtime changed
+  if (( CONFIG_REFRESH_INTERVAL_SECONDS <= 0 )); then
+    return 0
+  fi
+  for file in "${WATCHED_FILES[@]}"; do
+    remember_mtime "${file}"
+  done
+  while kill -0 "${chromium_pid}" 2>/dev/null; do
+    changed=0
+    for file in "${WATCHED_FILES[@]}"; do
+      if [[ ! -f "${file}" ]]; then
+        continue
+      fi
+      mtime="$(file_mtime "${file}")"
+      if [[ -n "${LAST_MTIME[${file}]:-}" ]] && [[ "${LAST_MTIME[${file}]}" != "${mtime}" ]]; then
+        changed=1
+        LAST_MTIME["${file}"]="${mtime}"
+        break
+      fi
+      LAST_MTIME["${file}"]="${mtime}"
+    done
+    if (( changed )); then
+      stagebox_log "config change detected; restarting kiosk chromium"
+      kill "${chromium_pid}" 2>/dev/null || true
+      wait "${chromium_pid}" 2>/dev/null || true
+      launch_chromium
+    fi
+    sleep "${CONFIG_REFRESH_INTERVAL_SECONDS}"
+  done
+}
+
+launch_chromium
+watch_for_config_changes
+wait "${chromium_pid}"

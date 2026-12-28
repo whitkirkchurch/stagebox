@@ -1,0 +1,94 @@
+---
+- name: Mask system sleep targets
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    masked: true
+    enabled: false
+    state: stopped
+  loop:
+    - sleep.target
+    - suspend.target
+    - hibernate.target
+    - hybrid-sleep.target
+
+- name: Ensure logind drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/logind.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Prevent systemd logind idle sleep
+  ansible.builtin.copy:
+    dest: /etc/systemd/logind.conf.d/stagebox.conf
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      [Login]
+      IdleAction=ignore
+      HandleSuspendKey=ignore
+      HandleHibernateKey=ignore
+      HandleLidSwitch=ignore
+  notify: Restart systemd-logind
+
+- name: Require the Wayland display stack
+  ansible.builtin.assert:
+    that: stagebox_display_stack | default('wayland') == 'wayland'
+    fail_msg: >-
+      The X11 display stack was removed. Delete stagebox_display_stack from
+      inventory/group_vars/stagebox/vars.yml (labwc/Wayland is the only supported stack).
+    quiet: true
+
+- name: Install Wayland display blanking packages
+  ansible.builtin.apt:
+    name:
+      - swayidle
+      - wlopm
+    state: present
+
+- name: Deploy Wayland display blanking script
+  ansible.builtin.template:
+    src: display-blank-wayland.sh.j2
+    dest: "{{ stagebox_display_blank_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy display blanking sync helper (kiosk / resume)
+  ansible.builtin.template:
+    src: stagebox-sync-display-blanking.sh.j2
+    dest: /usr/local/bin/stagebox-sync-display-blanking.sh
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy display blanking user service
+  ansible.builtin.template:
+    src: stagebox-display-blank-wayland.service.j2
+    dest: "{{ stagebox_user_unit_dir }}/{{ stagebox_display_blank_unit }}"
+    owner: "{{ stagebox_kiosk_user }}"
+    group: "{{ stagebox_kiosk_user }}"
+    mode: "0644"
+  notify: Restart stagebox display blanking
+
+- name: Reload kiosk user systemd units
+  ansible.builtin.systemd:
+    daemon_reload: true
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+
+- name: Enable display blanking for kiosk user
+  ansible.builtin.systemd:
+    name: "{{ stagebox_display_blank_unit }}"
+    enabled: true
+    state: started
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"

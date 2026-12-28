@@ -1,0 +1,15 @@
+[Unit]
+Description=Recover sustained Stagebox WiFi failures
+After=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/bin/stagebox-wifi-recovery.py {{ wifi_interface }} {{ wifi_failure_threshold | int }} {{ wifi_retry_seconds | int }}
+TimeoutStartSec=60
+RuntimeDirectory=stagebox-wifi
+RuntimeDirectoryPreserve=yes
+UMask=0077
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

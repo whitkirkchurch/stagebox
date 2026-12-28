@@ -1,0 +1,9 @@
+---
+# Full updown.io ping URL (https://updown.io/…/token) — leave empty to disable remote reporting.
+stagebox_updown_ping_url: ""
+# First ping after boot (allow Stagebox, QLC+, and kiosk to come up).
+stagebox_watchdog_boot_delay: "5min"
+# Time between regular pings, independent of health-change reports (systemd timer span).
+stagebox_watchdog_interval: "6h"
+# Time between local health-change checks; unchanged health sends no extra ping (systemd timer span).
+stagebox_watchdog_check_interval: "1min"

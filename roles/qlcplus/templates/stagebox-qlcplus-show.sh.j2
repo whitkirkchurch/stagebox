@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# QLC+ show mode; logs to ~/.local/share for debugging user-unit crashes.
+set -euo pipefail
+
+{% if qlcplus_show_offscreen | bool %}
+export QT_QPA_PLATFORM=offscreen
+export QT_QUICK_BACKEND=software
+{% else %}
+export DISPLAY=:0
+export XAUTHORITY="/home/{{ stagebox_qlc_service_user }}/.Xauthority"
+export QT_QPA_PLATFORM=xcb
+export QT_QUICK_BACKEND=software
+{% endif %}
+
+LOG="/home/{{ stagebox_qlc_service_user }}/.local/share/stagebox-qlcplus-show.log"
+mkdir -p "$(dirname "${LOG}")"
+exec >>"${LOG}" 2>&1
+/usr/bin/python3 - "${LOG}" <<'PY'
+import json
+import os
+import sys
+import uuid
+from datetime import datetime
+from pathlib import Path
+
+log = Path(sys.argv[1])
+launch = uuid.uuid4().hex
+timestamp = datetime.now().astimezone().isoformat(timespec="seconds")
+line = f"=== {timestamp} starting QLC+ show (offscreen={{ qlcplus_show_offscreen | bool }}) launch={launch} ===\n"
+record = Path(str(log) + ".launch")
+temporary = record.with_name(record.name + "." + launch + ".tmp")
+# Use the descriptor inherited by QLC itself, even if the pathname is rotated
+# between the shell's redirection and this writer.
+stream = sys.stdout.buffer
+status = os.fstat(stream.fileno())
+data = {"device": status.st_dev, "inode": status.st_ino, "offset": status.st_size, "line": line}
+try:
+    # Publish the new identity first: a concurrent probe fails closed until
+    # the matching header is written, rather than reading the previous run.
+    temporary.write_text(json.dumps(data), encoding="utf-8")
+    temporary.replace(record)
+    stream.write(line.encode("utf-8"))
+    stream.flush()
+finally:
+    temporary.unlink(missing_ok=True)
+PY
+WORKSPACE="{{ qlcplus_workspace_path | trim }}"
+if [[ -n "${WORKSPACE}" && ! -f "${WORKSPACE}" ]]; then
+  echo "WARNING: workspace not found: ${WORKSPACE}"
+fi
+
+exec {% include 'qlcplus-exec-line.j2' %}

@@ -1,0 +1,21 @@
+---
+- name: Restart VNC services
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - vncserver-x11-serviced.service
+    - wayvnc.service
+  failed_when: false
+
+- name: Restart stagebox virtual VNC
+  ansible.builtin.systemd:
+    name: "{{ stagebox_vnc_virtual_unit }}"
+    state: restarted
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  when: stagebox_vnc_virtual_enable | bool
+  failed_when: false

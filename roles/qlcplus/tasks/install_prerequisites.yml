@@ -1,0 +1,50 @@
+---
+- name: Install QLC+ runtime dependencies from apt
+  ansible.builtin.apt:
+    name: "{{ qlcplus_apt_dependencies }}"
+    state: present
+    update_cache: true
+
+- name: Check Qt6 websockets ABI providers
+  ansible.builtin.command:
+    cmd: apt-cache policy qt6-websockets-abi
+  register: qlcplus_qt6_websockets_abi
+  changed_when: false
+
+- name: Install equivs for Qt ABI shim package
+  ansible.builtin.apt:
+    name: equivs
+    state: present
+  when: qlcplus_qt6_websockets_abi.stdout is not search('6\\.4\\.2')
+
+- name: Deploy Qt6 websockets ABI shim control file
+  ansible.builtin.copy:
+    dest: /tmp/qt6-websockets-abi.equivs
+    mode: "0644"
+    content: |
+      Section: misc
+      Priority: optional
+      Standards-Version: 3.9.2
+
+      Package: qlcplus-qt6-websockets-abi-shim
+      Version: 6.4.2-1
+      Architecture: all
+      Provides: qt6-websockets-abi (= 6.4.2)
+      Depends: libqt6websockets6
+      Description: Satisfy qlcplus5 qt6-websockets-abi pin on Raspberry Pi OS / Debian Trixie
+       The edogawa qlcplus5 deb targets Debian Bookworm Qt 6.4. This meta-package
+       declares the same virtual ABI against the system libqt6websockets6.
+  when: qlcplus_qt6_websockets_abi.stdout is not search('6\\.4\\.2')
+
+- name: Build Qt6 websockets ABI shim deb
+  ansible.builtin.command:
+    cmd: equivs-build /tmp/qt6-websockets-abi.equivs
+    chdir: /tmp
+    creates: /tmp/qlcplus-qt6-websockets-abi-shim_6.4.2-1_all.deb
+  when: qlcplus_qt6_websockets_abi.stdout is not search('6\\.4\\.2')
+
+- name: Install Qt6 websockets ABI shim deb
+  ansible.builtin.apt:
+    deb: /tmp/qlcplus-qt6-websockets-abi-shim_6.4.2-1_all.deb
+    state: present
+  when: qlcplus_qt6_websockets_abi.stdout is not search('6\\.4\\.2')

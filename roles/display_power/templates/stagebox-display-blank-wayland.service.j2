@@ -1,0 +1,13 @@
+[Unit]
+Description=Stagebox display blanking (Wayland swayidle)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart={{ stagebox_display_blank_script }} run
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

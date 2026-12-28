@@ -1,0 +1,15 @@
+[Unit]
+Description=Landscape VNC desktop for QLC+ programming (TigerVNC :{{ stagebox_vnc_virtual_display }})
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=forking
+Environment=HOME=/home/{{ stagebox_kiosk_user }}
+# Pi OS ships RealVNC's /usr/bin/vncserver; use TigerVNC explicitly.
+ExecStartPre=-/usr/bin/tigervncserver -kill :{{ stagebox_vnc_virtual_display }}
+ExecStart=/usr/bin/tigervncserver :{{ stagebox_vnc_virtual_display }} -geometry {{ stagebox_vnc_virtual_geometry }} -depth 24{% if not stagebox_vnc_virtual_resize_to_viewport | bool %} -AcceptSetDesktopSize=0{% endif %} -localhost no
+ExecStop=-/usr/bin/tigervncserver -kill :{{ stagebox_vnc_virtual_display }}
+
+[Install]
+WantedBy=default.target

@@ -1,0 +1,20 @@
+[Unit]
+Description=Stagebox boot guard (hide desktop until kiosk)
+After=dbus.socket
+Before=stagebox-kiosk.service {{ stagebox_qlcplus_unit }}
+
+[Service]
+Type=simple
+Environment=WAYLAND_DISPLAY=wayland-0
+Environment=XDG_RUNTIME_DIR={{ stagebox_kiosk_runtime_dir }}
+Environment=GDK_BACKEND=wayland
+ExecStart=/usr/local/bin/stagebox-boot-guard.sh run
+Restart=on-failure
+RestartSec=5
+StartLimitIntervalSec=120
+StartLimitBurst=5
+
+[Install]
+# Do not WantedBy=graphical-session — that target can stop/restart while Chromium
+# is still up (e.g. QLC+ exit), which would flash the boot guard over the kiosk.
+WantedBy=default.target

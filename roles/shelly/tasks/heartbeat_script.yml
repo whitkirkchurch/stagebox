@@ -1,0 +1,96 @@
+---
+# Install (or replace) the on-plug heartbeat script. Included by main.yml for one plug.
+- name: Default to the standard watchdog deadline
+  ansible.builtin.set_fact:
+    shelly_watchdog_grace_ms: 0
+
+- name: Stagger grouped watchdog shutdown in reverse power order
+  ansible.builtin.set_fact:
+    shelly_watchdog_grace_ms: >-
+      {{ (item.members | length - 1 - item.members.index(inventory_hostname)) * item.delay_ms }}
+  loop: "{{ stagebox_power_groups }}"
+  when: inventory_hostname in item.members
+
+- name: List Shelly scripts
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Script.List
+    shelly_rpc_changed: false
+
+- name: Resolve existing stagebox heartbeat script id
+  ansible.builtin.set_fact:
+    stagebox_shelly_script_id: >-
+      {{
+        shelly_rpc_result.json.result.scripts | default([])
+        | selectattr('name', 'defined')
+        | selectattr('name', 'equalto', stagebox_shelly_script_name)
+        | map(attribute='id')
+        | first
+        | default('')
+      }}
+
+- name: Create Shelly heartbeat script slot
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Script.Create
+    shelly_rpc_params:
+      name: "{{ stagebox_shelly_script_name }}"
+  when: stagebox_shelly_script_id | string | length == 0
+
+- name: Record created Shelly heartbeat script id
+  ansible.builtin.set_fact:
+    stagebox_shelly_script_id: "{{ shelly_rpc_result.json.result.id }}"
+  when: stagebox_shelly_script_id | string | length == 0
+
+- name: Require a resolved heartbeat script id
+  ansible.builtin.assert:
+    that: stagebox_shelly_script_id | string is regex('[0-9]+', match_type='fullmatch')
+    fail_msg: Could not determine the heartbeat script id on {{ inventory_hostname }}.
+    quiet: true
+
+- name: Render Shelly heartbeat script source
+  ansible.builtin.set_fact:
+    stagebox_shelly_script_code: "{{ lookup('template', 'stagebox-heartbeat.js.j2') }}"
+
+- name: Stop Shelly heartbeat script before upload
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Script.Stop
+    shelly_rpc_params:
+      id: "{{ stagebox_shelly_script_id | int }}"
+    shelly_rpc_tolerate: true
+    shelly_rpc_changed: false
+
+- name: Upload Shelly heartbeat script code in chunks
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Script.PutCode
+    shelly_rpc_params:
+      id: "{{ stagebox_shelly_script_id | int }}"
+      code: "{{ stagebox_shelly_script_code[item : item + (stagebox_shelly_script_put_chunk | int)] }}"
+      append: "{{ item | int > 0 }}"
+  loop: "{{ range(0, stagebox_shelly_script_code | length, stagebox_shelly_script_put_chunk | int) | list }}"
+
+- name: Enable Shelly heartbeat script on boot
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Script.SetConfig
+    shelly_rpc_params:
+      id: "{{ stagebox_shelly_script_id | int }}"
+      config:
+        name: "{{ stagebox_shelly_script_name }}"
+        enable: true
+
+# While a restart is pending (for example MQTT was just enabled) the script cannot run: it fails
+# with "MQTT is disabled". It is enabled on boot, so the reboot at the end of main.yml starts it.
+- name: Start Shelly heartbeat script
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Script.Start
+    shelly_rpc_params:
+      id: "{{ stagebox_shelly_script_id | int }}"
+  when: not (stagebox_shelly_restart_required | default(false) | bool)
+
+- name: Show Shelly MQTT device topics
+  ansible.builtin.debug:
+    msg: "{{ inventory_hostname }}: stagebox/power/{{ inventory_hostname }}/{set,state,online}"

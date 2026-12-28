@@ -1,0 +1,6 @@
+// Only the fixed application account can own the Stagebox pairing agent.
+polkit.addRule(function(action, subject) {
+    if (action.id === "org.bluez.agent-default") {
+        return subject.user === {{ app_user | to_json }} ? polkit.Result.YES : polkit.Result.NO;
+    }
+});

@@ -1,0 +1,10 @@
+---
+all:
+  children:
+    stagebox:
+      hosts:
+        pi-stagebox:
+          ansible_host: 192.0.2.10
+          ansible_user: pi
+          stagebox_kiosk_user: pi
+          ansible_ssh_private_key_file: ~/.ssh/stagebox_pi_ed25519

@@ -1,0 +1,278 @@
+---
+- name: Validate sequenced power groups
+  ansible.builtin.include_tasks: "{{ role_path }}/../common/tasks/power_groups.yml"
+
+- name: Validate managed power device labels
+  ansible.builtin.assert:
+    that:
+      - app_power_label is string
+      - app_power_label | length > 0
+      - app_power_label is not search('[\x00-\x1f\x7f]')
+    quiet: true
+    fail_msg: Power labels must be nonempty text without control characters.
+  vars:
+    app_power_label: "{{ hostvars[item].stagebox_power_label | default(item) }}"
+  loop: "{{ groups['shelly'] | default([]) }}"
+
+- name: Install Python runtime packages
+  ansible.builtin.apt:
+    name: [python3, python3-venv, python3-pip]
+    state: present
+    update_cache: true
+
+- name: Create Stagebox service group
+  ansible.builtin.group:
+    name: "{{ app_user }}"
+    system: true
+
+- name: Create Stagebox service account
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    group: "{{ app_user }}"
+    system: true
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create application directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0750"
+  loop:
+    - "{{ app_install_dir }}"
+    - "{{ app_config_dir }}"
+    - "{{ app_install_dir }}/src/stagebox/static"
+
+- name: Allow kiosk to inspect configuration metadata without reading secrets
+  ansible.builtin.file:
+    path: "{{ app_config_dir }}"
+    state: directory
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0751"
+
+- name: Ensure the Stagebox install root is executable
+  ansible.builtin.file:
+    path: "{{ app_install_dir }}"
+    state: directory
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0755"
+
+- name: Configure the Pi Bluetooth receiver
+  ansible.builtin.include_tasks: bluetooth.yml
+
+- name: Configure limited USB audio
+  ansible.builtin.include_tasks: audio.yml
+
+- name: Deploy Python application sources
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ app_install_dir }}/src/stagebox/{{ item | basename }}"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  with_fileglob:
+    - "{{ playbook_dir }}/../src/stagebox/*.py"
+    - "{{ playbook_dir }}/../src/stagebox/*.json"
+  notify:
+    - Restart stagebox application
+    - Restart stagebox kiosk
+
+- name: Deploy native dashboard assets
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../src/stagebox/static/"
+    dest: "{{ app_install_dir }}/src/stagebox/static/"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+    directory_mode: "0750"
+  notify:
+    - Restart stagebox application
+    - Restart stagebox kiosk
+
+- name: Deploy package metadata and locked runtime dependencies
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../{{ item }}"
+    dest: "{{ app_install_dir }}/{{ item }}"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  loop: [pyproject.toml, uv.lock]
+  notify:
+    - Restart stagebox application
+    - Restart stagebox kiosk
+
+- name: Install uv in an isolated tooling environment
+  ansible.builtin.pip:
+    name: uv
+    virtualenv: "{{ app_install_dir }}/uv"
+    virtualenv_command: python3 -m venv
+
+- name: Synchronize the application and locked runtime dependencies
+  ansible.builtin.command:
+    argv:
+      - "{{ app_install_dir }}/uv/bin/uv"
+      - sync
+      - --project
+      - "{{ app_install_dir }}"
+      - --locked
+      - --no-dev
+      - --no-editable
+      - --no-python-downloads
+      - --python
+      - /usr/bin/python3
+  environment:
+    UV_PROJECT_ENVIRONMENT: "{{ app_install_dir }}/venv"
+  # Source/metadata copy tasks notify the restart; uv sync itself is idempotent.
+  changed_when: false
+
+- name: Ensure the Stagebox venv is executable
+  ansible.builtin.file:
+    path: "{{ app_install_dir }}/venv"
+    state: directory
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0755"
+    recurse: true
+
+- name: Deploy repository dashboard configuration
+  ansible.builtin.copy:
+    dest: "{{ app_config_dir }}/dashboard.json"
+    content: "{{ app_dashboard_config | to_nice_json }}\n"
+    force: true
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  notify:
+    - Restart stagebox application
+    - Restart stagebox kiosk
+
+- name: Set dashboard configuration permissions
+  ansible.builtin.file:
+    path: "{{ app_config_dir }}/dashboard.json"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+
+- name: Deploy site configuration and secrets
+  ansible.builtin.template:
+    src: site.json.j2
+    dest: "{{ app_config_dir }}/site.json"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  no_log: true
+  notify:
+    - Restart stagebox application
+    - Restart stagebox kiosk
+
+- name: Validate configuration before stopping the old service
+  ansible.builtin.command:
+    argv:
+      - "{{ app_install_dir }}/venv/bin/python"
+      - -c
+      - >-
+        from pathlib import Path; from stagebox.config import Configuration;
+        Configuration.load(Path('{{ app_config_dir }}/dashboard.json'), Path('{{ app_config_dir }}/site.json'))
+  changed_when: false
+  no_log: true
+
+- name: Deploy fixed host helpers
+  ansible.builtin.copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - src: stagebox-system-reboot.sh
+      dest: "{{ app_reboot_script }}"
+    - src: stagebox-host-info.sh
+      dest: "{{ app_host_info_script }}"
+
+- name: Deploy QLC DMX recovery helper
+  ansible.builtin.template:
+    src: stagebox-qlc-dmx-recovery.py.j2
+    dest: "{{ stagebox_qlc_dmx_recovery_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Deploy blank dismiss helper
+  ansible.builtin.template:
+    src: stagebox-blank-dismiss.sh.j2
+    dest: "{{ app_blank_dismiss_script }}"
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Allow only the fixed privileged host helpers
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/stagebox-app
+    content: |
+      {{ app_user }} ALL=(root) NOPASSWD: {{ app_reboot_script }}
+      {{ app_user }} ALL=(root) NOPASSWD: {{ app_blank_dismiss_script }}
+      {{ app_user }} ALL=(root) NOPASSWD: {{ stagebox_stack_health_script }} panel
+      {{ app_user }} ALL=(root) NOPASSWD: {{ stagebox_qlc_dmx_recovery_script }} scan
+      {{ app_user }} ALL=(root) NOPASSWD: {{ stagebox_qlc_dmx_recovery_script }} restart
+    owner: root
+    group: root
+    mode: "0440"
+    validate: "visudo -cf %s"
+
+- name: Discover installed system services
+  ansible.builtin.service_facts:
+
+- name: Stop and disable Node-RED before taking over its port
+  ansible.builtin.systemd:
+    name: nodered.service
+    state: stopped
+    enabled: false
+  when: "'nodered.service' in ansible_facts.services"
+
+- name: Deploy Stagebox application service
+  ansible.builtin.template:
+    src: stagebox.service.j2
+    dest: "/etc/systemd/system/{{ stagebox_app_unit }}"
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart stagebox application
+
+- name: Enable and start Stagebox
+  ansible.builtin.systemd:
+    name: "{{ stagebox_app_unit }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+
+- name: Apply application restarts before checking the dashboard
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for the native dashboard route
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ stagebox_app_port }}/dashboard/home"
+    status_code: 200
+  register: app_dashboard_route
+  until: app_dashboard_route is succeeded
+  retries: 30
+  delay: 2
+  changed_when: false
+
+- name: Remove retired service and privilege configuration
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop:
+    - /etc/systemd/system/nodered.service
+    - /etc/sudoers.d/stagebox-nodered-reboot
+    - /etc/apt/sources.list.d/nodesource.list
+    - /usr/local/bin/stagebox-mqtt-probe.cjs
+
+- name: Remove retired Node.js runtime
+  ansible.builtin.apt:
+    name: nodejs
+    state: absent

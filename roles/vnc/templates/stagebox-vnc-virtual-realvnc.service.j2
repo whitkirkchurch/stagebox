@@ -1,0 +1,14 @@
+[Unit]
+Description=RealVNC virtual desktop for QLC+ (landscape)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+Environment=HOME=/home/{{ stagebox_kiosk_user }}
+ExecStart=/usr/bin/vncserver-virtual :{{ stagebox_vnc_virtual_display }} -geometry {{ stagebox_vnc_virtual_geometry }}
+ExecStop=/usr/bin/vncserver-virtual -kill :{{ stagebox_vnc_virtual_display }}
+
+[Install]
+WantedBy=default.target

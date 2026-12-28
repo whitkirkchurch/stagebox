@@ -1,0 +1,208 @@
+---
+- name: Validate sequenced power groups
+  ansible.builtin.include_tasks: "{{ role_path }}/../common/tasks/power_groups.yml"
+
+- name: Require complete power groups in the provisioning batch
+  ansible.builtin.assert:
+    that: >-
+      item.members | intersect(ansible_play_batch) | length == 0 or
+      item.members | difference(ansible_play_batch) | length == 0
+    quiet: true
+    fail_msg: >-
+      Provision every member of {{ item.name }} in the same batch. Expand the host limit
+      or serial batch size, and switch the group off through the dashboard first.
+  loop: "{{ stagebox_power_groups }}"
+
+# Provision the Shelly Gen2 plug (the inventory host) over HTTP RPC.
+- name: Reject variables from the single-plug setup
+  ansible.builtin.assert:
+    that: lookup('ansible.builtin.vars', item, default='__unset__') == '__unset__'
+    fail_msg: >-
+      {{ item }} is no longer used. Describe the plug as the host of the "shelly"
+      inventory group (see docs/shelly.md and inventory/hosts.yml.example).
+    quiet: true
+  loop:
+    - stagebox_shelly_provision
+    - stagebox_shelly_host
+    - stagebox_shelly_name
+    - stagebox_shelly_device_name
+
+- name: Require MQTT broker configuration
+  ansible.builtin.assert:
+    that:
+      - stagebox_mqtt_lan_address is match('^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)')
+      - stagebox_mqtt_lan_address is regex('((0|[1-9][0-9]{0,2})\.){3}(0|[1-9][0-9]{0,2})', match_type='fullmatch')
+      - stagebox_mqtt_lan_address.split('.') | map('int') | max <= 255
+      - stagebox_mqtt_port | string is regex('[0-9]+', match_type='fullmatch')
+      - stagebox_mqtt_port | int >= 1 and stagebox_mqtt_port | int <= 65535
+      - stagebox_shelly_mqtt_password | default('') | length >= 16
+      - stagebox_shelly_mqtt_password is not match('^(change-this-|<.*>$)')
+      - "':' not in stagebox_shelly_mqtt_password"
+      - stagebox_shelly_mqtt_password is not search('[\x00-\x1f\x7f]')
+      - stagebox_shelly_mqtt_password != stagebox_mqtt_password
+      - inventory_hostname is regex('[a-zA-Z0-9_-]+', match_type='fullmatch')
+      - inventory_hostname != stagebox_mqtt_user
+      - stagebox_shelly_heartbeat_expect_ms | int >= 1000
+      - stagebox_shelly_heartbeat_miss_limit | int >= 1
+    quiet: true
+    fail_msg: Set a private Pi LAN IPv4 address and replace the device's example MQTT password with a strong secret.
+  no_log: true
+
+- name: Require WiFi credentials
+  ansible.builtin.assert:
+    that:
+      - stagebox_shelly_wifi_ssid | default('') | trim | length > 0
+      - stagebox_shelly_wifi_password | default('') | length > 0
+    fail_msg: >-
+      Set stagebox_shelly_wifi_ssid and stagebox_shelly_wifi_password in
+      inventory/group_vars/stagebox/vars.yml (gitignored).
+    quiet: true
+
+- name: Build Shelly RPC URL
+  ansible.builtin.set_fact:
+    stagebox_shelly_rpc_url: >-
+      http://{{ (stagebox_shelly_rpc_host | trim) or ansible_host | default(inventory_hostname) }}/rpc
+
+# Provisioning must not bypass audio shutdown by switching grouped plugs off together.
+- name: Check grouped output before provisioning
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Switch.GetStatus
+    shelly_rpc_params:
+      id: "{{ stagebox_shelly_switch_id | int }}"
+    shelly_rpc_changed: false
+  when: inventory_hostname in (stagebox_power_groups | map(attribute='members') | flatten)
+
+- name: Require grouped outputs off before provisioning
+  ansible.builtin.assert:
+    that: shelly_rpc_result.json.result.output is sameas false
+    quiet: true
+    fail_msg: Switch Audio off through the dashboard before provisioning grouped plugs.
+  when: inventory_hostname in (stagebox_power_groups | map(attribute='members') | flatten)
+
+- name: Set Shelly switch friendly name
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Switch.SetConfig
+    shelly_rpc_params:
+      id: "{{ stagebox_shelly_switch_id | int }}"
+      config:
+        name: "{{ stagebox_shelly_switch_name | trim }}"
+
+- name: Set switch power-on default
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Switch.SetConfig
+    shelly_rpc_params:
+      id: "{{ stagebox_shelly_switch_id | int }}"
+      config:
+        initial_state: "{{ stagebox_shelly_initial_state }}"
+
+- name: Remember whether the firmware wants a restart after the power-on default
+  ansible.builtin.set_fact:
+    stagebox_shelly_restart_required: "{{ shelly_rpc_result.json.result.restart_required | default(false) }}"
+
+- name: List Shelly RPC methods
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Shelly.ListMethods
+    shelly_rpc_changed: false
+
+- name: Find the plug UI configuration method
+  ansible.builtin.set_fact:
+    stagebox_shelly_ui_config_methods: >-
+      {{ shelly_rpc_result.json.result.methods | select('match', '^PLUG.*_UI[.]SetConfig$') | list }}
+
+- name: Require a supported plug button mode and UI component
+  ansible.builtin.assert:
+    that:
+      - stagebox_shelly_button_mode in ['detached', 'momentary']
+      - stagebox_shelly_ui_config_methods | length == 1
+    fail_msg: >-
+      Set stagebox_shelly_button_mode to detached or momentary. The plug must expose
+      one PLUG*_UI.SetConfig RPC method to configure its physical button.
+    quiet: true
+
+- name: Configure the plug physical button mode
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: "{{ stagebox_shelly_ui_config_methods | first }}"
+    shelly_rpc_params:
+      config:
+        controls: >-
+          {{ {('switch:' ~ (stagebox_shelly_switch_id | int)): {'in_mode': stagebox_shelly_button_mode}} }}
+
+- name: Remember whether the firmware wants a restart after the button mode change
+  ansible.builtin.set_fact:
+    stagebox_shelly_restart_required: >-
+      {{ stagebox_shelly_restart_required or (shelly_rpc_result.json.result.restart_required | default(false)) }}
+
+- name: Ensure switch output is off
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Switch.Set
+    shelly_rpc_params:
+      id: "{{ stagebox_shelly_switch_id | int }}"
+      "on": false
+  when: stagebox_shelly_ensure_output_off | bool
+
+- name: Configure Bluetooth
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: BLE.SetConfig
+    shelly_rpc_params:
+      config:
+        enable: "{{ stagebox_shelly_bluetooth_enable | bool }}"
+
+- name: Remember whether the firmware wants a restart after the Bluetooth change
+  ansible.builtin.set_fact:
+    stagebox_shelly_restart_required: >-
+      {{ stagebox_shelly_restart_required or (shelly_rpc_result.json.result.restart_required | default(false)) }}
+
+- name: Configure Shelly MQTT
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: MQTT.SetConfig
+    shelly_rpc_params:
+      config:
+        enable: true
+        server: "{{ stagebox_mqtt_lan_address }}:{{ stagebox_mqtt_port }}"
+        user: "{{ inventory_hostname }}"
+        pass: "{{ stagebox_shelly_mqtt_password }}"
+        topic_prefix: "stagebox/power/{{ inventory_hostname }}"
+        rpc_ntf: false
+        status_ntf: false
+        enable_rpc: false
+        enable_control: false
+        ssl_ca: null
+        use_client_cert: false
+  no_log: true
+
+- name: Remember MQTT restart requirement
+  ansible.builtin.set_fact:
+    stagebox_shelly_restart_required: >-
+      {{ stagebox_shelly_restart_required or (shelly_rpc_result.json.result.restart_required | default(false)) }}
+
+# Install the heartbeat before WiFi.SetConfig so factory-AP sessions still reach the plug.
+- name: Deploy stagebox heartbeat script on the Shelly
+  ansible.builtin.include_tasks: heartbeat_script.yml
+
+- name: Configure Shelly station WiFi
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: WiFi.SetConfig
+    shelly_rpc_params:
+      config:
+        sta:
+          ssid: "{{ stagebox_shelly_wifi_ssid }}"
+          pass: "{{ stagebox_shelly_wifi_password }}"
+          enable: true
+        ap:
+          enable: "{{ not (stagebox_shelly_wifi_disable_ap | bool) }}"
+
+- name: Reboot Shelly when firmware requests restart
+  ansible.builtin.include_tasks: rpc.yml
+  vars:
+    shelly_rpc_method: Shelly.Reboot
+    shelly_rpc_tolerate: true
+  when: stagebox_shelly_restart_required or (shelly_rpc_result.json.result.restart_required | default(false))

@@ -1,0 +1,42 @@
+---
+# lightdm session to autologin into (filename without .desktop); Pi OS labwc is rpd-labwc — ls /usr/share/*-sessions
+kiosk_autologin_session: rpd-labwc
+# Dashboard page the kiosk Chromium opens (Stagebox port comes from roles/common/defaults).
+stagebox_kiosk_url: "http://127.0.0.1:{{ stagebox_app_port }}/dashboard/home"
+# How many times, and how many seconds apart, the kiosk polls Stagebox before launching Chromium.
+kiosk_app_wait_attempts: 90
+# Seconds between those polls.
+kiosk_app_wait_delay_seconds: 2
+# Restart the kiosk Chromium window when stagebox config files change,
+# so the dashboard picks up new settings automatically.
+kiosk_config_refresh_interval_seconds: 5
+# wmctrl stacking while stagebox-kiosk is active (QLC+ on :0 shares the panel)
+kiosk_qlc_window_title: "Q Light Controller Plus"
+# Seconds between window-stacking passes.
+kiosk_window_stack_interval: 5
+# Install labwc window rules for the kiosk and QLC+ windows.
+kiosk_labwc_window_rules: true
+# Start the boot guard early in the labwc session, before the rest of autostart.
+kiosk_labwc_early_autostart: true
+# Dedicated profile (do not share ~/.config/chromium with desktop browsing).
+kiosk_chromium_user_data_dir: "/home/{{ stagebox_kiosk_user }}/.config/stagebox-kiosk"
+# How many times the wmctrl helper retries making the kiosk window fullscreen.
+kiosk_wmctrl_fullscreen_attempts: 90
+# Gtk full-screen shield over the panel until Chromium kiosk is ready (boot and kiosk restarts).
+kiosk_boot_guard: true
+# Boot guard text while the stack is starting.
+kiosk_boot_guard_starting_message: "Starting..."
+# Boot guard text after a failed health check, while the stack self-heals.
+kiosk_boot_guard_recovering_message: "Something went wrong. Trying to fix it automatically..."
+# Boot guard text when recovery has not worked within the grace period.
+kiosk_boot_guard_unavailable_message: "Controls unavailable. Please contact a member of our team for help."
+# Seconds the panel may stay unhealthy (recovering message) before the boot guard shows the unavailable message.
+kiosk_boot_guard_failure_grace_seconds: 30
+# After panel health passes, keep guard up this long so Chromium can paint (watch-only dismiss).
+kiosk_boot_guard_hide_delay_seconds: 10
+# Seconds between kiosk panel health checks by the watch script.
+kiosk_kiosk_watch_interval_seconds: 1
+# When the kiosk panel is healthy, re-arm idle blanking if the blank unit or swayidle died.
+kiosk_blank_self_heal_interval_seconds: 30
+# Unified Stagebox /stagebox/health (200 = all configured checks pass); shared with updown watchdog.
+stagebox_stack_health_url: "http://127.0.0.1:{{ stagebox_app_port }}/stagebox/health"

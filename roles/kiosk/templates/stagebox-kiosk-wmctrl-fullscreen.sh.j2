@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# labwc: Chromium --kiosk opens a default X11 window; resize it to the panel geometry.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+stagebox_export_x11_env "${DISPLAY:-:0}"
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-0}"
+export XDG_RUNTIME_DIR="${STAGEBOX_RUNTIME_DIR}"
+
+if ! command -v wmctrl >/dev/null 2>&1; then
+  exit 0
+fi
+
+for _ in $(seq 1 {{ kiosk_wmctrl_fullscreen_attempts }}); do
+  wid="$(stagebox_kiosk_window_id || true)"
+  if [[ -n "${wid}" ]]; then
+    stagebox_place_kiosk_window "${wid}"
+    exit 0
+  fi
+  sleep 0.5
+done
+
+exit 0

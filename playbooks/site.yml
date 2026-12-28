@@ -1,0 +1,35 @@
+---
+- name: Configure stagebox Raspberry Pi
+  hosts: stagebox
+  gather_facts: true
+
+  roles:
+    - role: common
+      tags: [common, update]
+    - role: vnc
+      tags: [vnc]
+    - role: hardening
+      tags: [hardening]
+    - role: wifi
+      tags: [wifi]
+    - role: qlcplus
+      tags: [qlcplus]
+    - role: mosquitto
+      tags: [mqtt, app]
+    - role: app
+      tags: [app]
+    - role: display_power
+      tags: [display]
+    - role: kiosk
+      tags: [kiosk]
+    - role: watchdog
+      tags: [watchdog]
+
+  post_tasks:
+    - name: Reboot Pi after configuration (when enabled)
+      ansible.builtin.reboot:
+        msg: "Stagebox playbook finished; rebooting"
+        reboot_timeout: 600
+        pre_reboot_delay: 5
+        post_reboot_delay: 30
+      when: stagebox_reboot_after_run | default(false) | bool

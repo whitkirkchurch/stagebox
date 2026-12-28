@@ -1,0 +1,65 @@
+---
+# Configure the Shelly Gen2 Plus Plug that powers the lighting over local HTTP RPC (WiFi,
+# Bluetooth off, physical button detached, power-on default off, on-plug heartbeat script). Runs on the control machine
+# against the plug's HTTP API — no SSH on the Shelly. See docs/shelly.md.
+#
+# The plug is the host in the "shelly" inventory group:
+#   .venv/bin/ansible-playbook playbooks/shelly.yml
+#
+# First-time setup over the factory AP (typically 192.168.33.1):
+#   .venv/bin/ansible-playbook playbooks/shelly.yml -e stagebox_shelly_rpc_host=192.168.33.1
+#
+# Requires stagebox_shelly_wifi_* in inventory/group_vars/stagebox/vars.yml.
+
+- name: Check for the Shelly plug in the inventory
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Require a "shelly" inventory group
+      ansible.builtin.assert:
+        that: groups['shelly'] | default([]) | length > 0
+        fail_msg: >-
+          The "shelly" inventory group must hold at least one managed power device. Add it to inventory/hosts.yml
+          (see inventory/hosts.yml.example and docs/shelly.md).
+        quiet: true
+
+- name: Provision the Shelly Gen2 plug
+  hosts: shelly
+  connection: local
+  gather_facts: false
+  become: false
+  # Keep the output checks ahead of every host's first write, and abort all hosts on failure.
+  strategy: linear
+  any_errors_fatal: true
+  vars_files:
+    - >-
+      {{ lookup('ansible.builtin.env', 'STAGEBOX_SITE_DIR',
+                default=playbook_dir ~ '/..') }}/inventory/group_vars/stagebox/vars.yml
+  pre_tasks:
+    - name: Load shared MQTT and heartbeat defaults
+      ansible.builtin.include_vars:
+        file: "{{ playbook_dir }}/../roles/common/defaults/main.yml"
+        name: shelly_common_defaults
+      tags: [always]
+
+    - name: Apply shared defaults without overriding inventory
+      ansible.builtin.set_fact:
+        "{{ item }}": >-
+          {{ hostvars[inventory_hostname][item] |
+          default(lookup('ansible.builtin.vars', item, default=shelly_common_defaults[item])) }}
+      loop:
+        - stagebox_device_defaults_file
+        - stagebox_device_defaults
+        - stagebox_power_groups
+        - stagebox_mqtt_port
+        - stagebox_mqtt_lan_address
+        - stagebox_mqtt_user
+        - stagebox_shelly_heartbeat_expect_ms
+        - stagebox_shelly_heartbeat_miss_limit
+      no_log: true
+      tags: [always]
+
+  roles:
+    - role: shelly
+      tags: [shelly]

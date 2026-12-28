@@ -1,0 +1,54 @@
+---
+- name: Deploy updown watchdog script
+  ansible.builtin.template:
+    src: stagebox-updown-watchdog.sh.j2
+    dest: /usr/local/bin/stagebox-updown-watchdog.sh
+    owner: root
+    group: root
+    mode: "0755"
+  when: stagebox_updown_ping_url | trim | length > 0
+  notify: Enable stagebox updown watchdog timer
+
+- name: Deploy updown watchdog systemd units
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - src: stagebox-updown-watchdog.service.j2
+      dest: /etc/systemd/system/stagebox-updown-watchdog.service
+    - src: stagebox-updown-watchdog.timer.j2
+      dest: /etc/systemd/system/stagebox-updown-watchdog.timer
+    - src: stagebox-updown-watchdog-change.service.j2
+      dest: /etc/systemd/system/stagebox-updown-watchdog-change.service
+    - src: stagebox-updown-watchdog-change.timer.j2
+      dest: /etc/systemd/system/stagebox-updown-watchdog-change.timer
+  when: stagebox_updown_ping_url | trim | length > 0
+  notify: Enable stagebox updown watchdog timer
+
+- name: Ensure updown watchdog timers are enabled and running
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop:
+    - stagebox-updown-watchdog.timer
+    - stagebox-updown-watchdog-change.timer
+  when: stagebox_updown_ping_url | trim | length > 0
+  notify: Enable stagebox updown watchdog timer
+
+- name: Disable updown watchdog when URL not configured
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: false
+    state: stopped
+  loop:
+    - stagebox-updown-watchdog.timer
+    - stagebox-updown-watchdog-change.timer
+    - stagebox-updown-watchdog.service
+    - stagebox-updown-watchdog-change.service
+  when: stagebox_updown_ping_url | trim | length == 0
+  failed_when: false

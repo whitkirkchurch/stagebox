@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Resume idle blanking when in screen dashboard mode (see stagebox-screen-apply.sh).
+set -euo pipefail
+exec {{ stagebox_screen_apply_script }} sync-blanking

@@ -1,0 +1,28 @@
+---
+# One-time: install your control-machine SSH public key on the Pi.
+# Requires password login still enabled on the Pi (default in vars.yml).
+#
+#   .venv/bin/ansible-playbook playbooks/bootstrap-ssh-key.yml --ask-pass
+#
+# After this succeeds, ansible-playbook uses inventory/hosts.yml
+# ansible_ssh_private_key_file (~/.ssh/stagebox_pi_ed25519).
+
+- name: Install stagebox admin SSH public key
+  hosts: stagebox
+  gather_facts: false
+
+  tasks:
+    - name: Require stagebox_admin_ssh_public_key in group_vars
+      ansible.builtin.assert:
+        that:
+          - stagebox_admin_ssh_public_key is defined
+          - stagebox_admin_ssh_public_key | length > 0
+        fail_msg: >-
+          Set stagebox_admin_ssh_public_key in inventory/group_vars/stagebox/vars.yml
+          (see vars.yml.example).
+
+    - name: Install authorized key for ansible_user
+      ansible.posix.authorized_key:
+        user: "{{ ansible_user }}"
+        key: "{{ stagebox_admin_ssh_public_key }}"
+        state: present

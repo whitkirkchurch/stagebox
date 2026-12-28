@@ -1,0 +1,40 @@
+{
+  "site": {
+    "pin": "1234",
+    "powerDevices": [
+      {
+        "name": "lighting",
+        "label": "Lights",
+        "topic": "stagebox/power/lighting",
+        "lighting": true,
+        "heartbeatMs": 60000
+      },
+      {
+        "name": "rack",
+        "label": "Rack",
+        "topic": "stagebox/power/rack",
+        "lighting": false,
+        "heartbeatMs": 60000
+      },
+      {
+        "name": "speakers",
+        "label": "Speakers",
+        "topic": "stagebox/power/speakers",
+        "lighting": false,
+        "heartbeatMs": 60000
+      }
+    ],
+    "powerGroups": [
+      {
+        "name": "audio",
+        "label": "Sound",
+        "members": ["rack", "speakers"],
+        "delay_ms": 2000
+      }
+    ],
+    "audio": {
+      "runtime_dir": "/run/stagebox-audio",
+      "sink": "limited"
+    }
+  }
+}

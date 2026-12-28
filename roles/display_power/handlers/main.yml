@@ -1,0 +1,16 @@
+---
+- name: Restart systemd-logind
+  ansible.builtin.systemd:
+    name: systemd-logind
+    state: restarted
+
+- name: Restart stagebox display blanking
+  ansible.builtin.systemd:
+    name: "{{ stagebox_display_blank_unit }}"
+    state: restarted
+    scope: user
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  failed_when: false

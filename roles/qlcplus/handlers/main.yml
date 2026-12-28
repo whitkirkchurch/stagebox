@@ -1,0 +1,19 @@
+---
+- name: Restart qlcplus
+  ansible.builtin.shell: |
+    set -euo pipefail
+    exec 9<"{{ stagebox_qlc_mode_lock }}"
+    flock --exclusive 9
+    export XDG_RUNTIME_DIR="{{ stagebox_kiosk_runtime_dir }}"
+    if systemctl --user is-active --quiet {{ stagebox_vnc_virtual_unit }} 9<&- 2>/dev/null; then
+      exit 0
+    fi
+    systemctl --user restart "{{ stagebox_qlcplus_service_name }}" 9<&-
+  args:
+    executable: /bin/bash
+  become: true
+  become_user: "{{ stagebox_qlc_service_user }}"
+  changed_when: true
+  when:
+    - qlcplus_manage_service | bool
+    - stagebox_qlcplus_service_name | length > 0

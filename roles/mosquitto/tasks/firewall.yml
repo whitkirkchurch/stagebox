@@ -1,0 +1,86 @@
+---
+- name: Validate private device addresses before building firewall rules
+  ansible.builtin.assert:
+    that:
+      - mosquitto_device_address is match('^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)')
+      - mosquitto_device_address is regex('((0|[1-9][0-9]{0,2})\.){3}(0|[1-9][0-9]{0,2})', match_type='fullmatch')
+      - mosquitto_device_address.split('.') | map('int') | max <= 255
+    quiet: true
+    fail_msg: Each managed MQTT device needs a reserved private IPv4 ansible_host, without a port or CIDR.
+  vars:
+    mosquitto_device_address: "{{ hostvars[item].ansible_host | default(item) }}"
+  loop: "{{ groups['shelly'] | default([]) | union(groups['tasmota'] | default([])) | sort }}"
+  when: stagebox_enable_ufw | bool
+
+- name: Initialise desired broker firewall rules
+  ansible.builtin.set_fact:
+    mosquitto_firewall_desired: []
+
+- name: Build firewall rules for current managed devices
+  ansible.builtin.set_fact:
+    mosquitto_firewall_desired: >-
+      {{ mosquitto_firewall_desired + [{'from_ip': hostvars[item].ansible_host | default(item),
+      'to_ip': stagebox_mqtt_lan_address, 'port': stagebox_mqtt_port | string, 'proto': 'tcp'}] }}
+  loop: "{{ groups['shelly'] | default([]) | union(groups['tasmota'] | default([])) | sort }}"
+  when: stagebox_enable_ufw | bool
+
+- name: Inspect recorded broker firewall rules
+  ansible.builtin.stat:
+    path: "{{ mosquitto_firewall_rules_file }}"
+  register: mosquitto_firewall_file
+
+- name: Read recorded broker firewall rules
+  ansible.builtin.slurp:
+    src: "{{ mosquitto_firewall_rules_file }}"
+  register: mosquitto_firewall_record
+  when: mosquitto_firewall_file.stat.exists
+
+- name: Load previous broker firewall rules
+  ansible.builtin.set_fact:
+    mosquitto_firewall_previous: >-
+      {{ (mosquitto_firewall_record.content | b64decode | from_json)
+      if mosquitto_firewall_record.content is defined else [] }}
+
+# Journal the union first: an interrupted run can still revoke every rule it may have added.
+- name: Record broker firewall rules before reconciliation
+  ansible.builtin.copy:
+    content: "{{ (mosquitto_firewall_previous | union(mosquitto_firewall_desired)) | to_nice_json }}\n"
+    dest: "{{ mosquitto_firewall_rules_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: mosquitto_firewall_previous | length > 0 or mosquitto_firewall_desired | length > 0
+
+- name: Revoke obsolete broker firewall rules
+  community.general.ufw:
+    rule: allow
+    delete: true
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    from_ip: "{{ item.from_ip }}"
+    to_ip: "{{ item.to_ip }}"
+  loop: "{{ mosquitto_firewall_previous | difference(mosquitto_firewall_desired) }}"
+
+- name: Allow current managed devices through UFW
+  community.general.ufw:
+    rule: allow
+    port: "{{ item.port }}"
+    proto: "{{ item.proto }}"
+    from_ip: "{{ item.from_ip }}"
+    to_ip: "{{ item.to_ip }}"
+  loop: "{{ mosquitto_firewall_desired }}"
+
+- name: Record reconciled broker firewall rules
+  ansible.builtin.copy:
+    content: "{{ mosquitto_firewall_desired | to_nice_json }}\n"
+    dest: "{{ mosquitto_firewall_rules_file }}"
+    owner: root
+    group: root
+    mode: "0600"
+  when: mosquitto_firewall_desired | length > 0
+
+- name: Remove empty broker firewall inventory
+  ansible.builtin.file:
+    path: "{{ mosquitto_firewall_rules_file }}"
+    state: absent
+  when: mosquitto_firewall_desired | length == 0

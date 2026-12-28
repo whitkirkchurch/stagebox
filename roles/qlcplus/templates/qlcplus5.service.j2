@@ -1,0 +1,24 @@
+[Unit]
+Description=QLC+ 5
+After=graphical-session.target network-online.target
+Wants=graphical-session.target network-online.target
+
+[Service]
+Type=simple
+{% if not (qlcplus_show_offscreen | bool) %}
+Environment=DISPLAY=:0
+Environment=XAUTHORITY=/home/{{ stagebox_qlc_service_user }}/.Xauthority
+{% endif %}
+ExecStartPre=/bin/bash -c 'pkill -x qlcplus-qml 2>/dev/null || true; sleep 1'
+{% if not (qlcplus_show_offscreen | bool) %}
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 {{ qlcplus_display_wait_attempts }}); do xdpyinfo >/dev/null 2>&1 && exit 0; sleep {{ qlcplus_display_wait_delay_seconds }}; done; echo "Timed out waiting for DISPLAY :0"; exit 1'
+{% endif %}
+ExecStart=/usr/local/bin/stagebox-qlcplus-show.sh
+
+Restart=on-failure
+RestartSec=15
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Install]
+WantedBy=default.target

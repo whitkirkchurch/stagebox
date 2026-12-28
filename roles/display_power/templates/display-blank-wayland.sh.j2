@@ -1,0 +1,148 @@
+#!/usr/bin/env bash
+# Wayland/labwc blanking: swayidle + wlopm, with a Pi HDMI (vcgencmd) fallback.
+# Wake tap swallow: Stagebox Dashboard "Wake shield" page (HTTP), not a separate GUI process.
+set -euo pipefail
+
+BLANK_SECONDS={{ stagebox_display_blank_seconds }}
+DASHBOARD_WAKE={{ stagebox_display_wake_shield | bool | lower }}
+HDMI_POWER_OFF={{ stagebox_display_hdmi_power_off | bool | lower }}
+WAKE_PAGE_READY_SECONDS={{ stagebox_display_wake_shield_ready_seconds }}
+APP_BLANK_URL="http://127.0.0.1:{{ stagebox_app_port }}/stagebox/blank"
+
+export STAGEBOX_LOG_TAG=stagebox-blank
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+blanking_paused() {
+  [[ -f "${STAGEBOX_BLANK_STATE_DIR}/paused" ]] || stagebox_screen_is_desktop
+}
+
+hdmi_power() {
+  local state="$1"
+  command -v vcgencmd >/dev/null 2>&1 || return 0
+  vcgencmd display_power "${state}" >/dev/null 2>&1 || true
+}
+
+dashboard_wake_on() {
+  if [[ "${DASHBOARD_WAKE}" != "true" ]]; then
+    return 0
+  fi
+  if ! command -v curl >/dev/null 2>&1; then
+    stagebox_log "curl missing; cannot show dashboard wake page"
+    return 1
+  fi
+  curl -fsS -X POST "${APP_BLANK_URL}/on" --max-time 5 >/dev/null 2>&1 \
+    || stagebox_log "dashboard wake page request failed"
+  sleep "${WAKE_PAGE_READY_SECONDS}"
+}
+
+dashboard_wake_off() {
+  if [[ "${DASHBOARD_WAKE}" != "true" ]]; then
+    return 0
+  fi
+  command -v curl >/dev/null 2>&1 || return 0
+  curl -fsS -X POST "${APP_BLANK_URL}/off" --max-time 5 >/dev/null 2>&1 || true
+}
+
+clear_blanked() {
+  rm -f "${STAGEBOX_BLANK_STATE_DIR}/blanked"
+}
+
+display_off() {
+  stagebox_log "blank display (hdmi_power_off=${HDMI_POWER_OFF})"
+  if [[ "${DASHBOARD_WAKE}" == "true" ]]; then
+    dashboard_wake_on || stagebox_log "wake page failed; blanking without tap swallow"
+    mkdir -p "${STAGEBOX_BLANK_STATE_DIR}"
+    : >"${STAGEBOX_BLANK_STATE_DIR}/blanked"
+  fi
+  if [[ "${HDMI_POWER_OFF}" == "true" ]]; then
+    if command -v wlopm >/dev/null 2>&1; then
+      wlopm --off '*' 2>/dev/null || true
+    fi
+    hdmi_power 0
+  fi
+}
+
+power_outputs_on() {
+  hdmi_power 1
+  if command -v wlopm >/dev/null 2>&1; then
+    wlopm --on '*' 2>/dev/null || true
+  fi
+}
+
+display_on() {
+  stagebox_log "wake display (hdmi_power_off=${HDMI_POWER_OFF})"
+  stagebox_wait_for_wayland || true
+  # The shield was armed before blanking. Re-showing it here can undo a wake tap.
+  power_outputs_on
+}
+
+stop_dashboard_wake() {
+  clear_blanked
+  dashboard_wake_off
+}
+
+cmd_off() {
+  if blanking_paused; then
+    return 0
+  fi
+  display_off
+}
+
+cmd_pause() {
+  mkdir -p "${STAGEBOX_BLANK_STATE_DIR}"
+  if [[ -f "${STAGEBOX_BLANK_STATE_DIR}/swayidle.pid" ]]; then
+    kill "$(cat "${STAGEBOX_BLANK_STATE_DIR}/swayidle.pid")" 2>/dev/null || true
+    rm -f "${STAGEBOX_BLANK_STATE_DIR}/swayidle.pid"
+  fi
+  stop_dashboard_wake
+  : >"${STAGEBOX_BLANK_STATE_DIR}/paused"
+  display_on
+  stagebox_log "blanking paused (screen desktop)"
+}
+
+cmd_resume() {
+  rm -f "${STAGEBOX_BLANK_STATE_DIR}/paused"
+  if [[ -f "${STAGEBOX_BLANK_STATE_DIR}/blanked" ]]; then
+    stop_dashboard_wake
+    display_on
+  else
+    dashboard_wake_off
+    clear_blanked
+  fi
+  stagebox_log "blanking resumed (screen dashboard); start ${STAGEBOX_DISPLAY_BLANK_UNIT} if using systemd"
+}
+
+cmd_run() {
+  if blanking_paused; then
+    stagebox_log "blanking paused; not starting swayidle"
+    return 0
+  fi
+
+  if ! stagebox_wait_for_wayland; then
+    stagebox_log "no Wayland socket; exiting"
+    return 1
+  fi
+
+  stagebox_log "starting swayidle (${BLANK_SECONDS}s) on ${WAYLAND_DISPLAY}"
+
+  mkdir -p "${STAGEBOX_BLANK_STATE_DIR}"
+  echo $$ >"${STAGEBOX_BLANK_STATE_DIR}/swayidle.pid"
+
+  exec /usr/bin/swayidle -w \
+    timeout "${BLANK_SECONDS}" "${STAGEBOX_DISPLAY_BLANK} off" \
+    resume "${STAGEBOX_DISPLAY_BLANK} on"
+}
+
+case "${1:-run}" in
+  off) cmd_off ;;
+  on) display_on ;;
+  dismiss) stop_dashboard_wake ;;
+  pause) cmd_pause ;;
+  resume) cmd_resume ;;
+  run) cmd_run ;;
+  *)
+    echo "usage: $0 [run|off|on|dismiss|pause|resume]" >&2
+    exit 2
+    ;;
+esac

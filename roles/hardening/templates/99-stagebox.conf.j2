@@ -1,0 +1,4 @@
+PermitRootLogin no
+PubkeyAuthentication {{ 'yes' if stagebox_ssh_pubkey_authentication | bool else 'no' }}
+PasswordAuthentication {{ 'yes' if stagebox_ssh_password_authentication | bool else 'no' }}
+KbdInteractiveAuthentication {{ 'yes' if stagebox_ssh_password_authentication | bool else 'no' }}

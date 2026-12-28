@@ -1,0 +1,30 @@
+[Unit]
+Description=Stagebox mandatory audio limiter and routing policy
+Requires=stagebox-audio.service
+After=stagebox-audio.service
+BindsTo=stagebox-audio.service
+PartOf=stagebox-audio.service
+
+[Service]
+Type=simple
+User={{ app_user }}
+Group={{ app_user }}
+LimitRTPRIO=88
+LimitMEMLOCK=67108864
+StateDirectory=stagebox-audio-policy
+Environment=XDG_STATE_HOME=/var/lib/stagebox-audio-policy
+Environment=XDG_RUNTIME_DIR={{ app_audio_runtime_dir }}
+Environment=PIPEWIRE_RUNTIME_DIR={{ app_audio_runtime_dir }}
+Environment=PIPEWIRE_REMOTE=pipewire-0
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/dbus/system_bus_socket
+Environment=WIREPLUMBER_CONFIG_DIR={{ app_config_dir }}/audio:/usr/share/wireplumber
+ExecStart=/usr/bin/wireplumber
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

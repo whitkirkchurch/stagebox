@@ -1,0 +1,28 @@
+[Unit]
+Description=Stagebox Chromium kiosk
+After=graphical-session.target network-online.target {{ stagebox_qlcplus_unit }}
+Wants=network-online.target stagebox-window-stack.service
+
+[Service]
+Type=simple
+Environment=DISPLAY=:0
+Environment=WAYLAND_DISPLAY=wayland-0
+Environment=XAUTHORITY=/home/{{ stagebox_kiosk_user }}/.Xauthority
+Environment=XDG_RUNTIME_DIR={{ stagebox_kiosk_runtime_dir }}
+# Wait for the application to serve the kiosk URL before launching Chromium.
+{% if kiosk_boot_guard | bool %}
+ExecStartPre=-/usr/local/bin/stagebox-boot-guard.sh start
+{% endif %}
+ExecStartPre=/bin/bash -c 'for i in $(seq 1 {{ kiosk_app_wait_attempts }}); do curl -sf -o /dev/null "{{ stagebox_kiosk_url }}" && exit 0; sleep {{ kiosk_app_wait_delay_seconds }}; done; echo "Timed out waiting for {{ stagebox_kiosk_url }}"; exit 1'
+ExecStartPost=/usr/local/bin/stagebox-kiosk-wmctrl-fullscreen.sh
+ExecStartPost=/usr/local/bin/stagebox-window-stack.sh once
+ExecStartPost={{ stagebox_screen_apply_script }} sync-blanking
+{% if kiosk_boot_guard | bool %}
+ExecStopPost=-{{ stagebox_screen_apply_script }} on-kiosk-exit
+{% endif %}
+ExecStart=/usr/local/bin/stagebox-chromium-kiosk.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=graphical-session.target

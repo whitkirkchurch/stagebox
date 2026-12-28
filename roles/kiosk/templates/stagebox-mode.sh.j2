@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# QLC+ and touchscreen modes are independent — set each axis explicitly.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+QLC_SERVICE="{{ stagebox_qlcplus_unit }}"
+QLC_PROGRAMMING_DISPLAY=":{{ stagebox_vnc_virtual_display }}"
+QLC_PROGRAMMING_LOG="${STAGEBOX_KIOSK_HOME}/.local/share/stagebox-qlcplus-programming.log"
+VNC_VIRTUAL_SERVICE="{{ stagebox_vnc_virtual_unit }}"
+
+usage() {
+  cat >&2 <<EOF
+Usage:
+  $(basename "$0") qlc program|run
+  $(basename "$0") screen dashboard|desktop
+
+  qlc program        QLC+ on TigerVNC :1 for editing (stops show-mode qlcplus5).
+  qlc run            Show-mode QLC+ via qlcplus5 (stops programming / VNC :1).
+                     QLC run/program do not change idle blanking (only screen desktop pauses it).
+
+  screen dashboard   Show-mode touchscreen stack (see screen-stack.conf).
+  screen desktop     labwc on the panel; kiosk stack stopped; blanking paused.
+
+Stagebox (system service) is not changed. Combine qlc and screen commands as needed.
+EOF
+  exit 2
+}
+
+sync_screen_blanking_if_dashboard() {
+  if [[ ! -x "${STAGEBOX_SCREEN_APPLY}" ]]; then
+    return 0
+  fi
+  stagebox_as_kiosk "${STAGEBOX_SCREEN_APPLY}" sync-blanking || true
+}
+
+stop_qlc_programming() {
+  stagebox_as_kiosk pkill -x qlcplus-qml 2>/dev/null || true
+}
+
+start_qlc_programming() {
+  local xauth="${STAGEBOX_KIOSK_HOME}/.Xauthority"
+  stagebox_as_kiosk mkdir -p "${STAGEBOX_KIOSK_HOME}/.local/share"
+  stagebox_as_kiosk bash -c "
+    set -euo pipefail
+    export DISPLAY='${QLC_PROGRAMMING_DISPLAY}'
+    export XAUTHORITY='${xauth}'
+    for _ in \$(seq 1 60); do
+      if command -v xdpyinfo >/dev/null 2>&1 && xdpyinfo >/dev/null 2>&1; then
+        break
+      fi
+      sleep 1
+    done
+    if pgrep -x qlcplus-qml >/dev/null 2>&1; then
+      exit 0
+    fi
+    nohup {{ stagebox_qlcplus_programming_script }} >>'${QLC_PROGRAMMING_LOG}' 2>&1 &
+  "
+}
+
+qlc_program() {
+  stagebox_user_systemctl stop "${QLC_SERVICE}" || true
+  stop_qlc_programming
+  if stagebox_user_unit_exists "${VNC_VIRTUAL_SERVICE}"; then
+    stagebox_user_systemctl start "${VNC_VIRTUAL_SERVICE}"
+    start_qlc_programming
+    sync_screen_blanking_if_dashboard
+    echo "QLC program: editing on ${QLC_PROGRAMMING_DISPLAY} (VNC port {{ stagebox_vnc_virtual_port }})."
+  else
+    echo "Warning: ${VNC_VIRTUAL_SERVICE} not installed; run ansible-playbook --tags vnc." >&2
+  fi
+}
+
+qlc_run() {
+  stop_qlc_programming
+  if stagebox_user_unit_exists "${VNC_VIRTUAL_SERVICE}"; then
+    stagebox_user_systemctl stop "${VNC_VIRTUAL_SERVICE}" || true
+  fi
+  stagebox_as_kiosk pkill -x qlcplus-qml 2>/dev/null || true
+  sleep 1
+  stagebox_user_systemctl start "${QLC_SERVICE}"
+  sync_screen_blanking_if_dashboard
+  echo "QLC run: ${QLC_SERVICE} started (programming stopped)."
+}
+
+# Use the same BSD flock as the Python recovery helper. The parent shell keeps
+# the lock while the function runs, but no child (notably nohup QLC) inherits it.
+with_qlc_lock() (
+  flock --exclusive 9
+  "$@" 9<&-
+) 9<"{{ stagebox_qlc_mode_lock }}"
+
+screen_dashboard() {
+  stagebox_as_kiosk "${STAGEBOX_SCREEN_APPLY}" dashboard
+  echo "Screen dashboard: show-mode stack applied (see ${STAGEBOX_SCREEN_APPLY} and /usr/local/etc/stagebox/screen-stack.conf)."
+}
+
+screen_desktop() {
+  stagebox_as_kiosk "${STAGEBOX_SCREEN_APPLY}" desktop
+  echo "Screen desktop: panel mode; kiosk stack stopped."
+}
+
+cmd="${1:-}"
+sub="${2:-}"
+
+case "${cmd}" in
+  qlc)
+    stagebox_session_available || exit 1
+    case "${sub}" in
+      program) with_qlc_lock qlc_program ;;
+      run) with_qlc_lock qlc_run ;;
+      *) usage ;;
+    esac
+    ;;
+  screen)
+    stagebox_session_available || exit 1
+    case "${sub}" in
+      dashboard) screen_dashboard ;;
+      desktop) screen_desktop ;;
+      *) usage ;;
+    esac
+    ;;
+  *)
+    usage
+    ;;
+esac

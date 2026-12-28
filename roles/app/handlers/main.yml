@@ -1,0 +1,24 @@
+---
+- name: Restart stagebox application
+  ansible.builtin.systemd:
+    name: "{{ stagebox_app_unit }}"
+    state: restarted
+    daemon_reload: true
+
+- name: Restart stagebox audio
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+    daemon_reload: true
+  loop: [stagebox-audio.service, stagebox-audio-policy.service]
+  when: app_audio_enabled | bool
+
+- name: Restart desktop audio policy
+  ansible.builtin.systemd:
+    name: wireplumber.service
+    scope: user
+    state: restarted
+  become: true
+  become_user: "{{ stagebox_kiosk_user }}"
+  environment:
+    XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"

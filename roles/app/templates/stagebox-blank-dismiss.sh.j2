@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Clear blanked state after the operator dismisses the dashboard wake page.
+set -euo pipefail
+
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+rm -f "${STAGEBOX_BLANK_STATE_DIR}/blanked"

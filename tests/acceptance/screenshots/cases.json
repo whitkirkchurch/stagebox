@@ -1,0 +1,123 @@
+[
+  {
+    "file": "home",
+    "description": "Home navigation for Sound, Lights and Help.",
+    "page": "home",
+    "name": "Home"
+  },
+  {
+    "file": "sound-off",
+    "description": "Sound power off.",
+    "page": "sound",
+    "name": "Sound",
+    "lighting": true,
+    "sound": false
+  },
+  {
+    "file": "sound-on",
+    "description": "Sound power on.",
+    "page": "sound",
+    "name": "Sound",
+    "lighting": true,
+    "sound": true
+  },
+  {
+    "file": "lighting-off",
+    "description": "Lighting power off; scene controls disabled.",
+    "page": "lights",
+    "name": "Lighting",
+    "lighting": false,
+    "sound": false
+  },
+  {
+    "file": "lighting-ready",
+    "description": "Lighting power on with no scenes running.",
+    "page": "lights",
+    "name": "Lighting",
+    "lighting": true,
+    "sound": false
+  },
+  {
+    "file": "lighting-scenes-active",
+    "description": "Independent zone brightness: Stage Half and Main hall Full, both with White.",
+    "page": "lights",
+    "name": "Lighting",
+    "lighting": true,
+    "sound": false,
+    "active": true
+  },
+  {
+    "file": "lighting-hall-colours",
+    "description": "Stage Half with Main hall Full and the Festive colour mix.",
+    "page": "lights",
+    "name": "Lighting",
+    "lighting": true,
+    "actions": [
+      {
+        "action": "startScene",
+        "scene": "stage-half"
+      },
+      {
+        "action": "startScene",
+        "scene": "hall-full"
+      },
+      {
+        "action": "setMixerOption",
+        "scene": "hall-mix",
+        "field": "palette",
+        "value": "spooky"
+      }
+    ]
+  },
+  {
+    "file": "lighting-preference-off",
+    "description": "Main hall Off retains its Mixed preference while Stage remains lit.",
+    "page": "lights",
+    "name": "Lighting",
+    "lighting": true,
+    "actions": [
+      {
+        "action": "startScene",
+        "scene": "stage-full"
+      },
+      {
+        "action": "openMixer",
+        "scene": "hall-mix"
+      }
+    ]
+  },
+  {
+    "file": "lighting-missing-scene",
+    "description": "System checks identify a missing lighting function.",
+    "page": "checks",
+    "name": "System checks",
+    "lighting": true,
+    "missingScene": "Stagebox hall mixer spooky sequence together snap slow"
+  },
+  {
+    "file": "colour-mixer",
+    "description": "Main hall colour mixer with five option rows and the current default combination.",
+    "page": "mixer",
+    "name": "Colour mixer",
+    "lighting": true
+  },
+  {
+    "file": "colour-mixer-power-off",
+    "description": "Main hall colour mixer with lighting power off and controls disabled.",
+    "page": "mixer",
+    "name": "Colour mixer",
+    "lighting": false
+  },
+  {
+    "file": "pin",
+    "description": "Empty maintenance PIN entry.",
+    "page": "pin",
+    "name": "PIN entry"
+  },
+  {
+    "file": "maintenance",
+    "description": "Maintenance page with illustrative host information and configured audio controls.",
+    "page": "maintenance",
+    "name": "Maintenance"
+  }
+]

@@ -1,0 +1,6 @@
+---
+- name: Restart WiFi recovery timer
+  ansible.builtin.systemd:
+    name: stagebox-wifi-recovery.timer
+    state: restarted
+    daemon_reload: true

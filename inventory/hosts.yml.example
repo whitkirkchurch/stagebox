@@ -1,0 +1,49 @@
+---
+all:
+  children:
+    stagebox:
+      hosts:
+        pi-stagebox:
+          ansible_host: 10.0.0.10
+          ansible_user: pi
+          # After scripts/bootstrap-ssh-key.sh (or bootstrap-ssh-key playbook)
+          ansible_ssh_private_key_file: ~/.ssh/stagebox_pi_ed25519
+    # Named Shelly Gen2 power devices (see docs/shelly.md). Stagebox reads it
+    # via the site configuration and shows a Power button. Omit the group for a box without a plug.
+    shelly:
+      hosts:
+        shelly-lighting:
+          ansible_host: 10.0.0.20 # steady-state LAN address of the plug
+          stagebox_power_label: Lights
+          stagebox_power_lighting: true
+          # Optional reply deadline; otherwise capped at this host's heartbeat interval.
+          # stagebox_power_reply_timeout_ms: 5000
+          # Set a unique random password in the real gitignored inventory (or Vault).
+          stagebox_shelly_mqtt_password: change-this-device-password
+        shelly-audio-rack:
+          ansible_host: 10.0.0.21
+          stagebox_power_label: Audio rack
+          stagebox_power_lighting: false
+          stagebox_shelly_mqtt_password: change-this-rack-password
+        shelly-speakers:
+          ansible_host: 10.0.0.22
+          stagebox_power_label: Speakers
+          stagebox_power_lighting: false
+          stagebox_shelly_mqtt_password: change-this-speaker-password
+    # Optional standalone IoTorero bulbs; never add these hosts to shelly.
+    # See docs/tasmota.md. Replace each placeholder with a unique random
+    # 16-32 character alphanumeric secret in private inventory (or Vault).
+    tasmota:
+      hosts:
+        iotorero-1:
+          ansible_host: 10.0.0.31
+          stagebox_tasmota_mqtt_password: change-this-bulb-1-password
+        iotorero-2:
+          ansible_host: 10.0.0.32
+          stagebox_tasmota_mqtt_password: change-this-bulb-2-password
+        iotorero-3:
+          ansible_host: 10.0.0.33
+          stagebox_tasmota_mqtt_password: change-this-bulb-3-password
+        iotorero-4:
+          ansible_host: 10.0.0.34
+          stagebox_tasmota_mqtt_password: change-this-bulb-4-password

@@ -1,0 +1,18 @@
+---
+- name: Download QLC+ OBS repository key
+  ansible.builtin.get_url:
+    url: "{{ qlcplus_obs_repo_base }}/Release.key"
+    dest: /etc/apt/trusted.gpg.d/qlcplus-obs.asc
+    mode: "0644"
+
+- name: Add QLC+ OBS apt repository
+  ansible.builtin.apt_repository:
+    repo: "deb [signed-by=/etc/apt/trusted.gpg.d/qlcplus-obs.asc] {{ qlcplus_obs_repo_base }}/ /"
+    filename: qlcplus-obs
+    state: present
+
+- name: Install QLC+ from OBS repository
+  ansible.builtin.apt:
+    name: "{{ qlcplus_obs_package_name }}"
+    state: present
+    update_cache: true

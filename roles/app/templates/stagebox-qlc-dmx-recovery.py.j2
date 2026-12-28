@@ -1,0 +1,157 @@
+#!/usr/bin/python3
+"""Privileged, fixed-purpose QLC+ DMX output monitor and restart helper."""
+
+import fcntl
+import json
+import os
+import pwd
+import re
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+USER = {{ stagebox_qlc_service_user | to_json }}
+RUN_UNIT = {{ (stagebox_qlcplus_service_name ~ ".service") | to_json }}
+PROGRAM_UNIT = {{ stagebox_vnc_virtual_unit | to_json }}
+LOCK = Path({{ stagebox_qlc_mode_lock | to_json }})
+LOG = Path({{ ("/home/" ~ stagebox_qlc_service_user ~ "/.local/share/stagebox-qlcplus-show.log") | to_json }})
+MARKER = re.compile(rb"=== ([^\r\n]+) starting QLC\+ show ")
+ERRORS = (b"usb bulk write failed", b"will not accept dmx data")
+TAIL_BYTES = 1_048_576
+RECORD_BYTES = 4096
+
+
+def interrupted(signum, frame) -> None:
+    raise SystemExit("QLC helper cancelled or timed out")
+
+
+def run_command(arguments):
+    # The helper owns its children even when sudo forwards caller cancellation.
+    process = subprocess.Popen(
+        arguments, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, start_new_session=True
+    )
+    try:
+        stdout, stderr = process.communicate()
+        return subprocess.CompletedProcess(arguments, process.returncode, stdout, stderr)
+    except BaseException:
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        process.wait()
+        raise
+
+
+def user_systemctl(unit: str, action: str) -> bool:
+    uid = pwd.getpwnam(USER).pw_uid
+    # is-active's boolean exit status conflates inactive units and bus failures.
+    # Read both properties from a successful query before deciding it is safe.
+    arguments = ["show", "--property=LoadState,ActiveState"] if action == "is-active" else [action]
+    result = run_command(
+        [
+            "/usr/sbin/runuser",
+            "-u",
+            USER,
+            "--",
+            "/usr/bin/env",
+            f"XDG_RUNTIME_DIR=/run/user/{uid}",
+            f"DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/{uid}/bus",
+            "/usr/bin/systemctl",
+            "--user",
+            *arguments,
+            unit,
+        ]
+    )
+    if action == "is-active":
+        if result.returncode != 0:
+            raise SystemExit(f"QLC unit query failed for {unit}: {result.stderr.strip()}")
+        properties = dict(line.split("=", 1) for line in result.stdout.splitlines() if "=" in line)
+        load = properties.get("LoadState")
+        state = properties.get("ActiveState")
+        if load == "not-found" and state == "inactive":
+            return False
+        if load != "loaded" or state not in {"active", "reloading", "inactive", "failed"}:
+            raise SystemExit(f"QLC unit state is unavailable or transitioning for {unit}: {result.stdout.strip()}")
+        return state in {"active", "reloading"}
+    return result.returncode == 0
+
+
+def mode() -> bool:
+    return user_systemctl(RUN_UNIT, "is-active") and not user_systemctl(PROGRAM_UNIT, "is-active")
+
+
+def identity(status) -> tuple[int, int]:
+    return status.st_dev, status.st_ino
+
+
+def scan() -> None:
+    if not mode():
+        print(json.dumps({"mode": "inactive", "marker": None, "error": False}))
+        return
+    record = Path(str(LOG) + ".launch")
+    try:
+        with record.open("rb") as metadata:
+            record_status = os.fstat(metadata.fileno())
+            data = json.loads(metadata.read(RECORD_BYTES))
+        if not isinstance(data, dict) or any(type(data.get(key)) is not int for key in ("device", "inode", "offset")):
+            raise ValueError("Invalid QLC launch record")
+        line, offset = data.get("line"), data["offset"]
+        if not isinstance(line, str) or not MARKER.match(line.encode("utf-8")) or offset < 0:
+            raise ValueError("Invalid QLC launch marker")
+        header = line.encode("utf-8")
+        with LOG.open("rb") as stream:
+            status = os.fstat(stream.fileno())
+            size = status.st_size
+            if identity(status) != (data["device"], data["inode"]) or offset + len(header) > size:
+                raise ValueError("QLC log was replaced or truncated; a fresh launch record is required")
+            stream.seek(offset)
+            if stream.read(len(header)) != header:
+                raise ValueError("QLC launch marker no longer matches the log")
+            # No reverse scan or growing cursor: every invocation reads at most
+            # the small launch record, its header and one fixed-size log tail.
+            stream.seek(max(offset, size - TAIL_BYTES))
+            tail = stream.read(TAIL_BYTES)
+            if identity(LOG.stat()) != identity(status) or os.fstat(stream.fileno()).st_size < size:
+                raise ValueError("QLC log changed during its scan")
+        if identity(record.stat()) != identity(record_status):
+            raise ValueError("QLC restarted during its scan")
+    except (OSError, ValueError) as error:
+        print(json.dumps({"mode": "run", "marker": None, "error": False, "detail": str(error)}))
+        return
+    error = any(signature in tail.lower() for signature in ERRORS)
+    print(json.dumps({"mode": "run", "marker": line.strip(), "error": error}))
+
+
+def restart() -> None:
+    # Provisioned by common in a root-owned directory, never created/unlinked by
+    # callers. A read-only descriptor also works for the unprivileged mode CLI.
+    with LOCK.open("rb") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if user_systemctl(PROGRAM_UNIT, "is-active"):
+            raise SystemExit("Refusing to restart QLC while programming mode is active")
+        if not user_systemctl(RUN_UNIT, "is-active"):
+            raise SystemExit("Refusing to start QLC automatically outside live run mode")
+        if not user_systemctl(RUN_UNIT, "try-restart"):
+            raise SystemExit("QLC run-mode restart failed")
+
+
+def main() -> None:
+    if len(sys.argv) != 2 or sys.argv[1] not in {"scan", "restart"}:
+        raise SystemExit("usage: stagebox-qlc-dmx-recovery.py scan|restart")
+    signal.signal(signal.SIGTERM, interrupted)
+    signal.signal(signal.SIGALRM, interrupted)
+    # Bound lock waits and child commands independently of the application's
+    # six-second deadline, including a caller disappearing unexpectedly.
+    signal.alarm(5)
+    try:
+        if sys.argv[1] == "scan":
+            scan()
+        else:
+            restart()
+    finally:
+        signal.alarm(0)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,51 @@
+# Only the explicitly configured USB node exists in this private server.
+wireplumber.profiles = {
+    main = {
+        inherits = [ base mixin.systemwide-session mixin.stateless ]
+        monitor.alsa = disabled
+        monitor.alsa-midi = disabled
+        monitor.bluez = {{ "required" if app_bluetooth_enabled else "disabled" }}
+        monitor.bluez.seat-monitoring = disabled
+        monitor.bluez-midi = disabled
+        monitor.v4l2 = disabled
+        monitor.libcamera = disabled
+        support.dbus = {{ "required" if app_bluetooth_enabled else "disabled" }}
+        support.logind = disabled
+        node.software-dsp = required
+        pw.client-node = required
+        pw.node-factory.adapter = required
+    }
+}
+node.software-dsp.rules = [
+    {
+        matches = [ { node.name = stagebox-usb } ]
+        actions = {
+            create-filter = {
+                filter-path = "{{ app_config_dir }}/audio/limiter.conf"
+                hide-parent = true
+            }
+        }
+    }
+]
+
+{% if app_bluetooth_enabled %}
+# Pi is an A2DP sink only: no headset, microphone, MIDI or outbound speaker roles.
+monitor.bluez.properties = {
+    bluez5.roles = [ a2dp_sink ]
+    # Negotiate from installed codecs rather than forcing every phone to basic SBC.
+    bluez5.enable-hw-volume = true
+    bluez5.hfphsp-backend = none
+}
+monitor.bluez.rules = [
+    {
+        matches = [ { device.name = "~bluez_card.*" } ]
+        actions = { update-props = {
+            bluez5.media-source-role = input
+        } }
+    }
+    {
+        matches = [ { node.name = "~bluez_input.*" } ]
+        actions = { update-props = { node.pause-on-idle = false } }
+    }
+]
+{% endif %}

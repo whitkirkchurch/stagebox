@@ -1,0 +1,76 @@
+---
+- name: Validate bulb identity, network boundaries and bounded waits
+  ansible.builtin.assert:
+    that:
+      - inventory_hostname is regex('[a-zA-Z0-9_-]{1,20}', match_type='fullmatch')
+      - inventory_hostname not in ['0', '1']
+      - inventory_hostname in (groups['tasmota'] | default([]))
+      - inventory_hostname not in (groups['shelly'] | default([]))
+      - inventory_hostname != stagebox_mqtt_user
+      - stagebox_mqtt_port | string is regex('[0-9]+', match_type='fullmatch')
+      - stagebox_mqtt_port | int >= 2 and stagebox_mqtt_port | int <= 65535
+      - >-
+        ansible_play_hosts_all | length == 1 or
+        (not tasmota_http_host and
+        ansible_play_hosts_all | map('extract', hostvars, 'tasmota_http_host') |
+        select('defined') | select | list | length == 0)
+      - tasmota_http_timeout | int >= 1 and tasmota_http_timeout | int <= 15
+      - tasmota_read_attempts | int >= 1 and tasmota_read_attempts | int <= 30
+      - tasmota_read_delay | int >= 1 and tasmota_read_delay | int <= 10
+      - tasmota_rotate_passwords is boolean
+    quiet: true
+    fail_msg: Use a valid bulb ID, MQTT port (2-65535) and bounded waits. An HTTP override requires a single target.
+
+- name: Validate private IPv4 addresses without ports or URL injection
+  ansible.builtin.assert:
+    that:
+      - item is string
+      - item is match('^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)')
+      - item is regex('((0|[1-9][0-9]{0,2})\.){3}(0|[1-9][0-9]{0,2})', match_type='fullmatch')
+      - item.split('.') | map('int') | max <= 255
+    quiet: true
+    fail_msg: >-
+      Set reserved private IPv4 ansible_host and broker addresses;
+      the optional HTTP override is only the initial address.
+  loop:
+    - "{{ ansible_host }}"
+    - "{{ tasmota_http_host or ansible_host }}"
+    - "{{ stagebox_mqtt_lan_address }}"
+
+- name: Validate command-safe WiFi and desired secrets
+  ansible.builtin.assert:
+    that:
+      - tasmota_wifi_ssid is string
+      - tasmota_wifi_ssid is regex('[a-zA-Z0-9_.-]{1,32}', match_type='fullmatch')
+      - tasmota_wifi_ssid not in ['0', '1']
+      - item is string
+      - item is regex('[a-zA-Z0-9]{16,32}', match_type='fullmatch')
+      - item is not search(stagebox_tasmota_password_placeholder_pattern)
+    quiet: true
+    fail_msg: >-
+      Supply random ASCII alphanumeric secrets (16-32 chars), not placeholders,
+      and an SSID using ASCII letters/digits/underscore/period/hyphen
+      (1-32 chars, excluding command shortcuts 0 and 1).
+  loop:
+    - "{{ tasmota_web_password }}"
+    - "{{ stagebox_tasmota_mqtt_password | default('') }}"
+  no_log: true
+
+- name: Validate WiFi password and existing HTTP authentication
+  ansible.builtin.assert:
+    that:
+      - tasmota_wifi_password is string
+      - tasmota_wifi_password is regex('[!-~]{8,63}', match_type='fullmatch')
+      # Backlog splits on semicolons and balances braces; avoid the double-quote clear shortcut too.
+      - tasmota_wifi_password is not search('[;{}"]')
+      - tasmota_wifi_password is not search(stagebox_tasmota_password_placeholder_pattern)
+      - tasmota_http_password is string
+      - tasmota_http_password | length <= 32
+      - tasmota_http_password is not search('[\x00-\x1f\x7f]')
+      - tasmota_web_password != stagebox_tasmota_mqtt_password
+      - tasmota_wifi_password not in [tasmota_web_password, stagebox_tasmota_mqtt_password]
+    quiet: true
+    fail_msg: >-
+      Use a printable ASCII WPA password (8-63 chars, no whitespace, semicolons,
+      braces or double quotes), separate web/MQTT secrets, and valid current HTTP credentials.
+  no_log: true

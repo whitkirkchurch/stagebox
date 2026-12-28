@@ -1,0 +1,9 @@
+---
+# Idle seconds before the display blanks.
+stagebox_display_blank_seconds: 60
+# Idle blank: POST to Stagebox to open the Dashboard "Wake shield" page; tap returns to Lighting.
+stagebox_display_wake_shield: true
+# Delay after the wake-page HTTP request before wlopm / HDMI off (let the UI navigate).
+stagebox_display_wake_shield_ready_seconds: 0.35
+# When false, blanking skips the wake page and does not turn off HDMI / wlopm (debug).
+stagebox_display_hdmi_power_off: true

@@ -1,0 +1,17 @@
+# Stagebox touchscreen stack — one row per step when entering a mode.
+# Columns: MODE <TAB> ACTION <TAB> UNIT (systemd user unit)
+# Actions: start | stop | restart
+# Managed by Ansible (kiosk role). Apply with: stagebox-screen-apply.sh dashboard|desktop
+
+{% if kiosk_boot_guard | bool %}
+dashboard	restart	stagebox-kiosk-watch.service
+{% endif %}
+dashboard	restart	{{ stagebox_display_blank_unit }}
+dashboard	restart	stagebox-kiosk.service
+
+desktop	stop	stagebox-kiosk.service
+desktop	stop	{{ stagebox_display_blank_unit }}
+{% if kiosk_boot_guard | bool %}
+desktop	stop	stagebox-boot-guard.service
+desktop	start	stagebox-kiosk-watch.service
+{% endif %}

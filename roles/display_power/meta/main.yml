@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  role_name: display_power
+  author: whitkirkchurch
+  description: Disable OS sleep; blank the Wayland display with swayidle
+  license: MIT
+  min_ansible_version: "2.17"
+dependencies: []

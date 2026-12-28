@@ -1,0 +1,3 @@
+---
+# Persist managed UFW rules so removed devices, addresses and ports can be revoked.
+mosquitto_firewall_rules_file: /etc/mosquitto/stagebox.ufw.json

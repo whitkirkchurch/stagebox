@@ -1,0 +1,40 @@
+---
+- name: Check local QLC+ deb exists on control machine
+  ansible.builtin.stat:
+    path: "{{ qlcplus_deb_local_path }}"
+  register: qlcplus_local_deb
+  delegate_to: localhost
+  become: false
+  when: qlcplus_install_method == "copy"
+
+- name: Fail when local QLC+ deb is missing
+  ansible.builtin.fail:
+    msg: >-
+      Place the arm64 package at {{ qlcplus_deb_local_path }} on this machine, or set qlcplus_install_method
+      to download with a working qlcplus_deb_url. Upstream OBS builds are amd64-only; see README.
+  when:
+    - qlcplus_install_method == "copy"
+    - not qlcplus_local_deb.stat.exists
+
+- name: Download QLC+ package
+  ansible.builtin.get_url:
+    url: "{{ qlcplus_deb_url }}"
+    dest: "{{ qlcplus_deb_path }}"
+    mode: "0644"
+    checksum: "{{ 'sha256:' + qlcplus_deb_sha256 if (qlcplus_deb_sha256 | length > 0) else omit }}"
+  when: qlcplus_install_method == "download"
+
+- name: Copy QLC+ package from control machine
+  ansible.builtin.copy:
+    src: "{{ qlcplus_deb_local_path }}"
+    dest: "{{ qlcplus_deb_path }}"
+    mode: "0644"
+  when: qlcplus_install_method == "copy"
+  delegate_to: localhost
+  become: false
+
+- name: Install QLC+ from deb
+  ansible.builtin.apt:
+    deb: "{{ qlcplus_deb_path }}"
+    state: present
+    allow_downgrade: true

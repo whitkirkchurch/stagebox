@@ -1,0 +1,9 @@
+# Official meshes & downloads (mesh_official.py --fetch)
+official/.reference-*
+official/rpi-5b_no_graphics.step
+official/*.stl
+
+# Python tooling / PDF scrape cache
+__pycache__/
+.pydeps/
+.brief-pages/

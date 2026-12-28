@@ -1,0 +1,8 @@
+#!/bin/sh
+# Minimal X session for the programming VNC desktop (:1).
+STAGEBOX_VNC_DISPLAY=":{{ stagebox_vnc_virtual_display }}"
+export DISPLAY="${DISPLAY:-${STAGEBOX_VNC_DISPLAY}}"
+if command -v xsetroot >/dev/null 2>&1; then
+  xsetroot -solid "#3d4451"
+fi
+exec openbox-session

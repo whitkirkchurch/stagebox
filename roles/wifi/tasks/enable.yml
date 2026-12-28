@@ -1,0 +1,40 @@
+---
+- name: Validate WiFi recovery settings
+  ansible.builtin.assert:
+    that:
+      - wifi_interface is match('^[a-zA-Z0-9_.-]{1,15}$')
+      - wifi_check_seconds | int >= 10
+      - wifi_failure_threshold | int >= 1
+      - wifi_retry_seconds | int >= 60
+
+- name: Install NetworkManager
+  ansible.builtin.apt:
+    name: network-manager
+    state: present
+
+- name: Install WiFi recovery helper
+  ansible.builtin.copy:
+    src: stagebox-wifi-recovery.py
+    dest: /usr/local/bin/stagebox-wifi-recovery.py
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Install WiFi recovery units
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop:
+    - stagebox-wifi-recovery.service
+    - stagebox-wifi-recovery.timer
+  notify: Restart WiFi recovery timer
+
+- name: Configure WiFi recovery timer
+  ansible.builtin.systemd:
+    name: stagebox-wifi-recovery.timer
+    enabled: true
+    state: started
+    daemon_reload: true

@@ -1,0 +1,18 @@
+{
+  "fileFormatVersion": "1",
+  "parameterSets": {
+    "New set 2": {
+      "$fn": "32",
+      "assembly_position": "[0, 0, 0]",
+      "assembly_rotation": "[90, 0, 0]",
+      "show_back_box": "true",
+      "show_front_surround": "true",
+      "show_mdf": "true",
+      "show_mount_frame": "true",
+      "show_enttec_usb_pro_mount": "true",
+      "show_touch_display": "false",
+      "show_raspberry_pi": "false",
+      "show_enttec_usb_pro": "false"
+    }
+  }
+}

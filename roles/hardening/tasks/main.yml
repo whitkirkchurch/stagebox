@@ -1,0 +1,80 @@
+---
+- name: Configure unattended security upgrades
+  ansible.builtin.copy:
+    dest: /etc/apt/apt.conf.d/20auto-upgrades
+    owner: root
+    group: root
+    mode: "0644"
+    content: |
+      APT::Periodic::Update-Package-Lists "1";
+      APT::Periodic::Unattended-Upgrade "1";
+      APT::Periodic::AutocleanInterval "7";
+  notify: Restart unattended-upgrades
+
+- name: Enable unattended-upgrades service
+  ansible.builtin.systemd:
+    name: unattended-upgrades
+    enabled: true
+    state: started
+
+- name: Harden SSH configuration
+  ansible.builtin.template:
+    src: 99-stagebox.conf.j2
+    dest: /etc/ssh/sshd_config.d/99-stagebox.conf
+    owner: root
+    group: root
+    mode: "0644"
+    validate: /usr/sbin/sshd -t -f %s
+  notify: Restart ssh
+
+- name: Configure UFW defaults
+  community.general.ufw:
+    direction: "{{ item.direction }}"
+    policy: "{{ item.policy }}"
+  loop:
+    - { direction: incoming, policy: deny }
+    - { direction: outgoing, policy: allow }
+  when: stagebox_enable_ufw | bool
+
+- name: Allow SSH from admin VLAN
+  community.general.ufw:
+    rule: allow
+    port: "22"
+    proto: tcp
+    from_ip: "{{ stagebox_admin_cidr }}"
+  when: stagebox_enable_ufw | bool
+
+- name: Allow Stagebox from admin VLAN
+  community.general.ufw:
+    rule: allow
+    port: "{{ stagebox_app_port | string }}"
+    proto: tcp
+    from_ip: "{{ stagebox_admin_cidr }}"
+  when: stagebox_enable_ufw | bool
+
+# The QLC+ web UI port is intentionally not allowed through UFW (use http://127.0.0.1 on the Pi).
+- name: Allow VNC (physical session) from admin VLAN
+  community.general.ufw:
+    rule: allow
+    port: "{{ stagebox_vnc_port | string }}"
+    proto: tcp
+    from_ip: "{{ stagebox_admin_cidr }}"
+  when:
+    - stagebox_enable_ufw | bool
+    - stagebox_enable_vnc | bool
+
+- name: Allow VNC (virtual desktop) from admin VLAN
+  community.general.ufw:
+    rule: allow
+    port: "{{ stagebox_vnc_virtual_port | string }}"
+    proto: tcp
+    from_ip: "{{ stagebox_admin_cidr }}"
+  when:
+    - stagebox_enable_ufw | bool
+    - stagebox_enable_vnc | bool
+    - stagebox_vnc_virtual_enable | bool
+
+- name: Enable UFW
+  community.general.ufw:
+    state: enabled
+  when: stagebox_enable_ufw | bool

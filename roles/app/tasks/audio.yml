@@ -1,0 +1,136 @@
+---
+- name: Validate audio enable flag
+  ansible.builtin.assert:
+    that: [app_audio_enabled is boolean]
+    quiet: true
+
+- name: Validate commissioned audio configuration
+  ansible.builtin.assert:
+    that:
+      - app_audio_alsa_card is match('^[A-Za-z][A-Za-z0-9_]*\Z')
+      - app_audio_alsa_device is integer
+      - app_audio_alsa_device >= 0
+      - app_audio_ceiling_db is number
+      - app_audio_ceiling_db >= -60
+      - app_audio_ceiling_db <= -1
+      - app_audio_sink is match('^[a-zA-Z0-9_.-]+\Z')
+      - app_audio_sink not in ['stagebox-usb', 'stagebox-limiter-output']
+      - app_audio_runtime_dir is match('^/run/stagebox-[a-zA-Z0-9_-]+\Z')
+      - app_audio_music_path is match('^/[^\s]+\.mp3\Z')
+      - app_audio_noise_dir is match('^/[^\s]+\Z')
+      - app_audio_mixer_control is string
+      - app_audio_mixer_control is match('^[a-zA-Z0-9 _().+-]*\Z')
+    fail_msg: Set a stable USB card ID and an explicit calibrated ceiling (-60 to -1 dBFS) before enabling audio.
+    quiet: true
+  when: app_audio_enabled | bool
+
+- name: Install private audio service dependencies
+  ansible.builtin.apt:
+    name:
+      [
+        pipewire,
+        pipewire-bin,
+        libspa-0.2-modules,
+        wireplumber,
+        swh-plugins,
+        alsa-utils,
+      ]
+    state: present
+  when: app_audio_enabled | bool
+
+- name: Check WirePlumber version
+  ansible.builtin.command:
+    argv: [wireplumber, --version]
+  register: app_audio_wireplumber_version
+  changed_when: false
+  when: app_audio_enabled | bool
+
+- name: Require WirePlumber software DSP support
+  ansible.builtin.assert:
+    that:
+      - (app_audio_wireplumber_version.stdout | regex_search('[0-9]+\.[0-9]+\.[0-9]+')) is version('0.5.2', '>=')
+    fail_msg: Limited audio requires WirePlumber 0.5.2 or newer (Raspberry Pi OS Trixie).
+    quiet: true
+  when: app_audio_enabled | bool
+
+- name: Give the audio service access to sound devices
+  ansible.builtin.user:
+    name: "{{ app_user }}"
+    groups: audio
+    append: true
+  when: app_audio_enabled | bool
+  notify: Restart stagebox audio
+
+- name: Create root-owned audio configuration directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0750"
+  loop:
+    - "{{ app_config_dir }}/audio"
+    - "{{ app_config_dir }}/audio/wireplumber.conf.d"
+    - /usr/share/stagebox
+    - "{{ app_audio_noise_dir }}"
+  when: app_audio_enabled | bool
+
+- name: Install the site reference MP3 when supplied
+  ansible.builtin.copy:
+    src: "{{ app_audio_music_source }}"
+    dest: "{{ app_audio_music_path }}"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  when: app_audio_enabled | bool and app_audio_music_source | length > 0
+  notify: Restart stagebox audio
+
+- name: Install checked-in channel-specific white-noise clips
+  ansible.builtin.copy:
+    src: "{{ (playbook_dir | dirname) ~ '/files/audio/audio-test-' ~ item ~ '.wav' }}"
+    dest: "{{ app_audio_noise_dir }}/audio-test-{{ item }}.wav"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  loop: [left, right, centre, both]
+  when: app_audio_enabled | bool
+
+- name: Deploy private audio graph and policy
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ app_config_dir }}/audio/{{ item.dest }}"
+    owner: root
+    group: "{{ app_user }}"
+    mode: "0640"
+  loop:
+    - src: audio-pipewire.conf.j2
+      dest: pipewire.conf
+    - src: audio-limiter.conf.j2
+      dest: limiter.conf
+    - src: audio-wireplumber.conf.j2
+      dest: wireplumber.conf.d/90-stagebox.conf
+  when: app_audio_enabled | bool
+  notify: Restart stagebox audio
+
+- name: Deploy private audio services
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/systemd/system/{{ item }}"
+    owner: root
+    group: root
+    mode: "0644"
+  loop: [stagebox-audio.service, stagebox-audio-policy.service]
+  when: app_audio_enabled | bool
+  notify: Restart stagebox audio
+
+- name: Discover audio services
+  ansible.builtin.service_facts:
+
+- name: Set private audio service state
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: "{{ app_audio_enabled | bool }}"
+    state: "{{ 'started' if app_audio_enabled else 'stopped' }}"
+    daemon_reload: true
+  loop: [stagebox-audio.service, stagebox-audio-policy.service]
+  when: app_audio_enabled | bool or item in ansible_facts.services

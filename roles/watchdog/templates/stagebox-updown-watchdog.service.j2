@@ -1,0 +1,8 @@
+[Unit]
+Description=Stagebox updown.io heartbeat (OK or ERROR)
+After=network-online.target {{ stagebox_app_unit }}
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/stagebox-updown-watchdog.sh

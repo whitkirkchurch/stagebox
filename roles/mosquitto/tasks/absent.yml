@@ -1,0 +1,34 @@
+---
+# Do not install or stop an unrelated broker on a fresh, device-free Pi.
+- name: Inspect managed broker files
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop:
+    - /etc/mosquitto/conf.d/stagebox.conf
+    - /etc/mosquitto/stagebox.acl
+    - /etc/mosquitto/stagebox.passwd
+    - /etc/mosquitto/stagebox.credentials.sha256
+  register: mosquitto_managed_files
+
+- name: Retire previously managed broker
+  when: mosquitto_managed_files.results | selectattr('stat.exists') | list | length > 0
+  block:
+    - name: Inspect services before removing managed broker
+      ansible.builtin.service_facts:
+
+    # Stop before deleting authentication files, and prevent the default listener on reboot.
+    - name: Stop and disable managed broker
+      ansible.builtin.systemd:
+        name: mosquitto
+        enabled: false
+        state: stopped
+      when: "'mosquitto.service' in ansible_facts.services"
+
+    - name: Remove managed broker configuration and credentials
+      ansible.builtin.file:
+        path: "{{ item.item }}"
+        state: absent
+      loop: "{{ mosquitto_managed_files.results }}"
+
+- name: Revoke remaining managed broker firewall rules
+  ansible.builtin.include_tasks: firewall.yml

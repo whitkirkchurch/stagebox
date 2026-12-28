@@ -1,0 +1,136 @@
+#!/usr/bin/env bash
+# Apply declarative touchscreen mode from /usr/local/etc/stagebox/screen-stack.conf
+set -euo pipefail
+
+STACK_FILE="/usr/local/etc/stagebox/screen-stack.conf"
+# shellcheck source=/dev/null
+source {{ stagebox_lib_script }}
+
+GUARD_SCRIPT="/usr/local/bin/stagebox-boot-guard.sh"
+KIOSK_BOOT_GUARD={{ kiosk_boot_guard | bool | lower }}
+
+should_manage_unit() {
+  local unit="$1"
+  case "${unit}" in
+    stagebox-boot-guard.service | stagebox-kiosk-watch.service)
+      [[ "${KIOSK_BOOT_GUARD}" == "true" ]]
+      ;;
+    *) return 0 ;;
+  esac
+}
+
+clear_kiosk_guard_transient_state() {
+  rm -f \
+    "${STAGEBOX_KIOSK_STATE_DIR}/guard-state" \
+    "${STAGEBOX_KIOSK_STATE_DIR}/first-healthy-at"
+}
+
+# Only screen desktop mode pauses blanking (not qlc program/run).
+blank_pause_for_desktop() {
+  if [[ -x "${STAGEBOX_DISPLAY_BLANK}" ]]; then
+    stagebox_as_kiosk "${STAGEBOX_DISPLAY_BLANK}" pause
+    return 0
+  fi
+  stagebox_user_unit_action "${STAGEBOX_DISPLAY_BLANK_UNIT}" stop
+}
+
+blank_resume_for_dashboard() {
+  rm -f "${STAGEBOX_BLANK_STATE_DIR}/paused"
+  if [[ -x "${STAGEBOX_DISPLAY_BLANK}" ]]; then
+    stagebox_as_kiosk "${STAGEBOX_DISPLAY_BLANK}" resume
+  fi
+}
+
+blank_idle_armed() {
+  if [[ -f "${STAGEBOX_BLANK_STATE_DIR}/paused" ]]; then
+    return 1
+  fi
+  local pid_file pid comm
+  pid_file="${STAGEBOX_BLANK_STATE_DIR}/swayidle.pid"
+  if [[ ! -f "${pid_file}" ]]; then
+    return 1
+  fi
+  pid="$(tr -d '[:space:]' <"${pid_file}")"
+  [[ -n "${pid}" ]] || return 1
+  comm="$(ps -p "${pid}" -o comm= 2>/dev/null | tr -d '[:space:]')" || return 1
+  [[ "${comm}" == "swayidle" ]] || return 1
+  if [[ ! -r "/proc/${pid}/cmdline" ]]; then
+    return 1
+  fi
+  grep -aq swayidle "/proc/${pid}/cmdline" || return 1
+  stagebox_user_systemctl is-active --quiet "${STAGEBOX_DISPLAY_BLANK_UNIT}"
+}
+
+apply_stack_rows() {
+  local mode="$1"
+  local mode_col action unit
+  while IFS=$'\t' read -r mode_col action unit; do
+    [[ -z "${mode_col}" || "${mode_col}" =~ ^# ]] && continue
+    [[ "${mode_col}" != "${mode}" ]] && continue
+    should_manage_unit "${unit}" || continue
+    stagebox_user_unit_action "${unit}" "${action}"
+  done <"${STACK_FILE}"
+}
+
+apply_dashboard() {
+  stagebox_screen_write_mode "dashboard"
+  clear_kiosk_guard_transient_state
+  if [[ "${KIOSK_BOOT_GUARD}" == "true" ]] && [[ -x "${GUARD_SCRIPT}" ]]; then
+    stagebox_as_kiosk "${GUARD_SCRIPT}" start
+  fi
+  blank_resume_for_dashboard
+  apply_stack_rows "dashboard"
+}
+
+apply_desktop() {
+  stagebox_screen_write_mode "desktop"
+  blank_pause_for_desktop
+  apply_stack_rows "desktop"
+}
+
+sync_blanking() {
+  if stagebox_screen_is_desktop; then
+    exit 0
+  fi
+  if ! stagebox_user_unit_exists "${STAGEBOX_DISPLAY_BLANK_UNIT}"; then
+    exit 0
+  fi
+  if [[ -f "${STAGEBOX_BLANK_STATE_DIR}/paused" ]]; then
+    blank_resume_for_dashboard
+  fi
+  if blank_idle_armed; then
+    exit 0
+  fi
+  rm -f "${STAGEBOX_BLANK_STATE_DIR}/paused"
+  stagebox_user_unit_action "${STAGEBOX_DISPLAY_BLANK_UNIT}" restart
+}
+
+on_kiosk_exit() {
+  if stagebox_screen_is_desktop; then
+    exit 0
+  fi
+  if [[ "${KIOSK_BOOT_GUARD}" != "true" ]] || [[ ! -x "${GUARD_SCRIPT}" ]]; then
+    exit 0
+  fi
+  # This runs from kiosk ExecStopPost. Do not wait for a unit ordered Before
+  # stagebox-kiosk.service, or a kiosk restart can deadlock during stop.
+  stagebox_user_systemctl --no-block start stagebox-boot-guard.service
+}
+
+usage() {
+  cat >&2 <<EOF
+Usage: $(basename "$0") dashboard|desktop|sync-blanking|on-kiosk-exit|mode
+EOF
+  exit 2
+}
+
+cmd="${1:-}"
+case "${cmd}" in
+  dashboard) apply_dashboard ;;
+  desktop) apply_desktop ;;
+  sync-blanking) sync_blanking ;;
+  on-kiosk-exit) on_kiosk_exit ;;
+  mode) stagebox_screen_mode ;;
+  "") usage ;;
+  *) usage ;;
+esac

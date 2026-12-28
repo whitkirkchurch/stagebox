@@ -1,0 +1,79 @@
+---
+# QLC+ version in the .deb file name.
+qlcplus_version: "5.2.2"
+# Architecture in the .deb file name.
+qlcplus_deb_arch: arm64
+# download | copy | obs | edogawa_obs (official mcallegari79 OBS is amd64-only)
+qlcplus_install_method: download
+# Package file name, in the download cache and in files/qlcplus/ for the copy method.
+qlcplus_deb_filename: "qlcplus5_{{ qlcplus_version }}-1_{{ qlcplus_deb_arch }}.deb"
+# Control-machine path of the .deb read by the copy install method.
+qlcplus_deb_local_path: "{{ playbook_dir }}/../files/qlcplus/{{ qlcplus_deb_filename }}"
+# arm64 v5 for Debian 12 / Pi OS Bookworm (community OBS build); follows qlcplus_deb_arch and qlcplus_deb_filename.
+qlcplus_deb_url: >-
+  https://download.opensuse.org/repositories/home:/edogawa/Debian_12/{{ qlcplus_deb_arch }}/{{ qlcplus_deb_filename }}
+# Checksum the downloaded .deb must match; empty skips verification. Change it together with qlcplus_version.
+qlcplus_deb_sha256: "89745a37e04a9ec4c925703dae023c6b7c0dd9a055adc9bd52c54155c3b9b87f"
+# Directory on the Pi where the .deb is cached.
+qlcplus_cache_dir: /var/cache/stagebox
+# Packages held with apt so a routine upgrade does not replace the pinned build.
+qlcplus_apt_hold_packages:
+  - qlcplus5
+# OBS repository and package name for the obs and edogawa_obs install methods.
+qlcplus_obs_repo_base: "https://download.opensuse.org/repositories/home:/mcallegari79/Debian_12"
+qlcplus_obs_package_name: qlcplus5
+# Where QLC+ looks for user RGB scripts (the repo's selectable-colour-cycle.js is installed here).
+qlcplus_rgbscripts_user_dir: "/home/{{ stagebox_qlc_service_user }}/.qlcplus/rgbscripts"
+# Control-machine directory containing the selected site's workspace and custom fixtures.
+qlcplus_source_dir: >-
+  {{ lookup('ansible.builtin.env', 'STAGEBOX_SITE_DIR', default=playbook_dir ~ '/..') }}/files/qlcplus
+# Where QLC+ looks for user fixture definitions (files/qlcplus/fixtures/*.qxf in the repo are installed here).
+qlcplus_fixtures_user_dir: "/home/{{ stagebox_qlc_service_user }}/.qlcplus/fixtures"
+# Built-in web UI (same flags in show + programming). Not opened in UFW — use http://127.0.0.1:PORT on the Pi.
+qlcplus_web_enable: true
+# Require a login for the web UI.
+qlcplus_web_auth: false
+# Password file passed with --web-auth-file when qlcplus_web_auth is true; empty omits the flag.
+qlcplus_web_auth_file: ""
+# Workspace opened on :0 (run) and :1 (program); set qlcplus_workspace_path to "" to disable
+qlcplus_workspace_desktop_file: "wcc.qxw"
+# Full path of the workspace file opened by QLC+.
+qlcplus_workspace_path: "/home/{{ stagebox_qlc_service_user }}/Desktop/{{ qlcplus_workspace_desktop_file }}"
+# Extra qlcplus-qml flags only (web flags come from qlcplus_web_*).
+qlcplus_exec_args: ""
+qlcplus_manage_service: true
+# How many times, and how many seconds apart, the user unit polls for the display before starting QLC+.
+qlcplus_display_wait_attempts: 120
+qlcplus_display_wait_delay_seconds: 1
+# No Qt window on the panel in show mode (Web API + DMX unchanged).
+qlcplus_show_offscreen: true
+# 3D design view is unsupported on Pi TigerVNC; programming launcher passes --no3d by default.
+qlcplus_programming_disable_3d: true
+# Debian 12 Qt 6.4 packages required by the edogawa arm64 qlcplus5 deb
+qlcplus_apt_dependencies:
+  - libasound2
+  - libfftw3-double3
+  - libftdi1-2
+  - libqt63dcore6
+  - libqt63dextras6
+  - libqt63dlogic6
+  - libqt63drender6
+  - libqt6core6
+  - libqt6gui6
+  - libqt6multimedia6
+  - libqt6network6
+  - libqt6printsupport6
+  - libqt6qml6
+  - libqt6quick6
+  - libqt6serialport6
+  - libqt6svg6
+  - libqt6websockets6
+  - libqt6widgets6
+  - libusb-1.0-0
+  - qml6-module-qt3d-animation
+  - qml6-module-qt3d-core
+  - qml6-module-qt3d-input
+  - qml6-module-qt3d-render
+  - qml6-module-qtqml-workerscript
+  - qml6-module-qtquick-dialogs
+  - libsndfile1

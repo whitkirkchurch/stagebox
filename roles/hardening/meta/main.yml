@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  role_name: hardening
+  author: whitkirkchurch
+  description: SSH, unattended upgrades, and UFW for stagebox VLAN
+  license: MIT
+  min_ansible_version: "2.17"
+dependencies: []

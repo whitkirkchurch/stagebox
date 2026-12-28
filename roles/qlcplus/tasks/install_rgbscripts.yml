@@ -1,0 +1,18 @@
+---
+- name: Ensure QLC+ user RGBScripts directory exists
+  ansible.builtin.file:
+    path: "{{ qlcplus_rgbscripts_user_dir }}"
+    state: directory
+    owner: "{{ stagebox_qlc_service_user }}"
+    group: "{{ stagebox_qlc_service_user }}"
+    mode: "0755"
+
+- name: Install custom RGB matrix scripts
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "{{ qlcplus_rgbscripts_user_dir }}/{{ item | basename }}"
+    owner: "{{ stagebox_qlc_service_user }}"
+    group: "{{ stagebox_qlc_service_user }}"
+    mode: "0644"
+  with_fileglob:
+    - "{{ playbook_dir }}/../files/qlcplus/rgbscripts/*.js"
