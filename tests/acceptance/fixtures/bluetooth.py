@@ -17,6 +17,8 @@ from stagebox.bluez import AGENT, BlueZ
 from stagebox.config import Configuration, SiteConfig
 from stagebox.state import DeviceState
 
+DEMO_RECEIVER_NAME = "Whitkirk Community Centre"
+
 PHONE = Device("/org/bluez/hci0/dev_AA", "Alice’s phone", "AA:00:00:00:00:01", False, False)
 OTHER = Device("/org/bluez/hci0/dev_BB", "Bob’s phone", "BB:00:00:00:00:02", False, False)
 
@@ -132,7 +134,7 @@ class ReceiverFixture:
             {
                 "pin": "1234",
                 "audio": {"runtime_dir": "/run/test-audio", "sink": "stagebox-limited"},
-                "bluetooth": {"name": "Whitkirk Community Centre"},
+                "bluetooth": {"name": DEMO_RECEIVER_NAME},
                 "powerDevices": [
                     {"name": n, "label": n, "topic": "stagebox/power/" + n, "lighting": n == "lighting"}
                     for n in ["lighting", "rack", "speakers"]
@@ -159,6 +161,7 @@ class ReceiverFixture:
         self.controller.power.groups.saved["audio"].phase = "settled"
         self.controller.bluetooth = BluetoothService(
             self.controller.changed,
+            name=DEMO_RECEIVER_NAME,
             can_connect=lambda: self.controller.sound_state.can_connect(),
             can_play=lambda: self.controller.sound_state.can_play(),
             can_control=lambda: not self.controller.power.audio_hold,

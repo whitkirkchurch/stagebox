@@ -2,7 +2,7 @@
 
 ## Control machine setup and SSH
 
-First-time setup (virtualenv, inventory files, SSH key bootstrap) is the [quick start in the README](../README.md#quick-start). Run Ansible from **`.venv/bin/ansible-playbook`**, never a global install. `pre-commit install` is optional and matches CI.
+First-time setup (virtualenv, inventory files, SSH key bootstrap) is the [quick start in the README](../README.md#quick-start). Run Ansible from **`.venv/bin/ansible-playbook`**, never a global install. `pre-commit install` is optional and matches CI. The collection installer reads the upstream Git tags pinned in `requirements.yml`.
 
 Set `stagebox_admin_ssh_public_key` in `vars.yml` and keep `stagebox_ssh_pubkey_authentication: true` so hardening leaves pubkey auth enabled. If pubkey auth was disabled on the Pi, run `--tags hardening` once after bootstrapping the key.
 
