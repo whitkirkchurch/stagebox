@@ -11,13 +11,21 @@ from stagebox.config import DashboardConfig
 ROOT = Path(__file__).resolve().parents[3]
 
 
+def shipped_dashboard():
+    return yaml.safe_load((ROOT / "roles/app/defaults/main.yml").read_text())["app_dashboard_config"]
+
+
 def demo_dashboard():
-    config = yaml.safe_load((ROOT / "roles/app/defaults/main.yml").read_text())["app_dashboard_config"]
-    return {**config, "helpUrl": "https://example.org/stagebox-help"}
+    return {**shipped_dashboard(), "helpUrl": "https://example.org/stagebox-help"}
 
 
 if __name__ == "__main__":
-    config = json.loads(sys.stdin.read()) if "--functions" in sys.argv else demo_dashboard()
+    if "--functions" in sys.argv:
+        config = json.loads(sys.stdin.read())
+    elif "--demo-help" in sys.argv:
+        config = demo_dashboard()
+    else:
+        config = shipped_dashboard()
     print(
         json.dumps(
             [f.name for f in DashboardConfig.model_validate(config).functions] if "--functions" in sys.argv else config

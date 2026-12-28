@@ -20,6 +20,7 @@ const config = JSON.parse(
   execFileSync(new URL("../../../.venv/bin/python", import.meta.url).pathname, [
     new URL("../../acceptance/fixtures/dashboard_config.py", import.meta.url)
       .pathname,
+    "--demo-help",
   ]),
 );
 export const states = [

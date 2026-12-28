@@ -71,7 +71,7 @@ export function scenario(id, actions) {
 const defaults = JSON.parse(
   execFileSync(
     new URL("../../.venv/bin/python", import.meta.url).pathname,
-    [new URL("fixtures/dashboard_config.py", import.meta.url).pathname],
+    [new URL("fixtures/dashboard_config.py", import.meta.url).pathname, "--demo-help"],
     { encoding: "utf8" },
   ),
 );
