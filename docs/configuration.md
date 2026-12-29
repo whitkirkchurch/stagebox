@@ -40,5 +40,13 @@ brightness, colours, labels and styles. See the starter configuration in
 control machine before deploying.
 See [application.md](application.md) for the schema, upgrade and rollback.
 
+`automaticLightingPower` enables scene-driven control of the configured lighting
+supplies and is enabled in the shipped dashboard. Set
+`requiresLightingPower: false` on any independently powered zone.
+`lightingIdleSeconds` sets the delay after the last zone that uses the lighting
+supply goes idle and defaults to 30 seconds. The [Pillars generator](operation-modes.md#patching-tasmota-bulbs-in-qlc)
+enables automatic lighting power and marks Pillars independent in its generated
+dashboard config.
+
 Display settings remain documented in
 [display-and-kiosk.md](display-and-kiosk.md#display-blanking-wayland).

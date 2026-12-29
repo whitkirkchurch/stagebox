@@ -72,6 +72,11 @@ class HealthService:
             checks["audio"] = self._observed("audio", "Audio output")["ok"]
             dependencies["sound"].add("audio")
         for device in self.power.site.powerDevices:
+            if device.lighting and (
+                self.lighting.config.automaticLightingPower or self.lighting.config.independent_cues
+            ):
+                # The page can show pending requests or operate independent zones during a supply outage.
+                continue
             service = "lighting" if device.lighting else "sound"
             dependencies[service].update({"mqtt", "power:" + device.name})
         dependencies["sound"].update("group:" + group.name for group in self.power.site.powerGroups)

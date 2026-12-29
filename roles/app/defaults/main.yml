@@ -9,6 +9,7 @@ app_listen_address: "127.0.0.1"
 app_maintenance_pin: ""
 # Canonical dashboard settings, deployed from the repository on every run.
 app_dashboard_config:
+  automaticLightingPower: true
   helpUrl: ""
   zones:
     - id: stage

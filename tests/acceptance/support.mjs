@@ -77,6 +77,8 @@ const defaults = JSON.parse(
 );
 export const config = () => {
   const cfg = structuredClone(defaults);
+  // The existing manual-power contracts exercise that supported configuration.
+  cfg.automaticLightingPower = false;
   cfg.helpUrl = "https://example.invalid/help";
   cfg.zones[0].brightness.find((b) => b.id === "full").label = "Full on";
   cfg.zones[0].brightness.find((b) => b.id === "half").label = "Half on";

@@ -95,6 +95,10 @@ On the Pi, open the dashboard and confirm each zone responds. Check
 See [operation modes](docs/operation-modes.md) for programming workflows and the
 [configuration guide](docs/configuration.md) for optional hardware and secrets.
 
+For automatic lighting, the full `scripts/verify-pi.sh --exercise` checks that Stage requests the Shelly, Main hall holds it past the idle delay, and the relay switches off after the last dependent zone stops. If the deployed dashboard includes Pillars, the full exercise reads each Tasmota bulb’s LED PWM duties to verify white with the Shelly off, white after the relay cutoff, and zero output after Pillars Off.
+
+Allow around 15–20 minutes for the full exercise, depending on the configured watchdog. `--quick` skips LED PWM readback and longer recovery checks. Manual-power exercises restore the relay's starting state. Automatic-lighting exercises end with the exercised zones off and the Shelly idle.
+
 ## Try it without hardware
 
 Generate [dashboard screenshots](docs/screenshots.md) or run the

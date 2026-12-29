@@ -108,6 +108,11 @@ def function_xml(
 
 def generate(config: DashboardConfig, path: Path, fixtures: Path) -> None:
     root = read_xml(path)
+    generate_functions(config, root, fixtures)
+    write_workspace(root, path)
+
+
+def generate_functions(config: DashboardConfig, root: ET.Element, fixtures: Path) -> None:
     engine = root.find("Engine")
     if engine is None:
         raise ValueError("Workspace has no Engine")
@@ -160,4 +165,107 @@ def generate(config: DashboardConfig, path: Path, fixtures: Path) -> None:
             index = next((i for i, node in enumerate(engine) if node.tag in ("Monitor", "VideoCapture")), len(engine))
         group, members = bindings[function.zone]
         engine.insert(index, function_xml(function, identity, group, members))
-    write_workspace(root, path)
+
+
+def patch_artnet_bulbs(root: ET.Element, bulbs: dict[str, str], source_ip: str) -> None:
+    """Patch each Tasmota bulb at DMX address 1 on its own unicast output."""
+    engine = root.find("Engine")
+    if engine is None:
+        raise ValueError("Workspace has no Engine")
+    mapping = engine.find("InputOutputMap")
+    if mapping is None:
+        mapping = ET.Element("InputOutputMap")
+        engine.insert(0, mapping)
+    if len(set(bulbs.values())) != len(bulbs) or source_ip in bulbs.values():
+        raise ValueError("Each bulb must have a unique destination distinct from the QLC+ host")
+
+    fixtures = engine.findall("Fixture")
+    stale = {
+        node.findtext("Name", "")
+        for node in fixtures
+        if node.findtext("Manufacturer") == "IoTorero" and node.findtext("Model") == "Tasmota RGBCW"
+    } - bulbs.keys()
+    if stale:
+        raise ValueError(f"Remove obsolete bulb fixtures and outputs in QLC+ first: {', '.join(sorted(stale))}")
+    universes = {node.attrib["ID"]: node for node in mapping.findall("Universe")}
+    occupied_universes = {int(identity) for identity in universes}
+    occupied_universes.update(int(node.findtext("Universe", "0")) for node in fixtures)
+    next_universe = max(occupied_universes, default=-1) + 1
+    next_fixture = max((int(node.findtext("ID", "-1")) for node in fixtures), default=-1) + 1
+    bulb_ids = {}
+    for name, destination in sorted(bulbs.items()):
+        matches = [node for node in fixtures if node.findtext("Name") == name]
+        if matches:
+            fixture = matches[0]
+            universe_id = fixture.findtext("Universe", "")
+            universe = universes.get(universe_id)
+            if (
+                len(matches) != 1
+                or fixture.findtext("Manufacturer") != "IoTorero"
+                or fixture.findtext("Model") != "Tasmota RGBCW"
+                or fixture.findtext("Mode") != "Art-Net"
+                or fixture.findtext("Address") != "0"
+                or fixture.findtext("Channels") not in ("5", "6")
+                or universe is None
+                or universe.get("Name") != name
+                or any(node is not fixture and node.findtext("Universe") == universe_id for node in fixtures)
+            ):
+                raise ValueError(f"Existing patch conflicts with bulb {name}")
+        else:
+            if any(universe.get("Name") == name for universe in universes.values()):
+                raise ValueError(f"Existing universe conflicts with bulb {name}")
+            universe_id = str(next_universe)
+            next_universe += 1
+            universe = ET.SubElement(mapping, "Universe", Name=name, ID=universe_id)
+            fixture = ET.Element("Fixture")
+            for tag, value in (
+                ("Manufacturer", "IoTorero"),
+                ("Model", "Tasmota RGBCW"),
+                ("Mode", "Art-Net"),
+                ("ID", str(next_fixture)),
+                ("Name", name),
+                ("Universe", universe_id),
+                ("Address", "0"),
+                ("Channels", "6"),
+            ):
+                ET.SubElement(fixture, tag).text = value
+            next_fixture += 1
+            index = max(i for i, node in enumerate(engine) if node.tag in ("InputOutputMap", "Fixture")) + 1
+            engine.insert(index, fixture)
+
+        channels = fixture.find("Channels")
+        assert channels is not None
+        channels.text = "6"
+        bulb_ids[name] = fixture.findtext("ID", "")
+        output = universe.find("Output")
+        if output is not None and (output.get("Plugin") != "ArtNet" or len(universe.findall("Output")) != 1):
+            raise ValueError(f"Existing output conflicts with bulb {name}")
+        if output is None:
+            output = ET.SubElement(universe, "Output")
+        output.attrib.update(Plugin="ArtNet", Name=source_ip, UID="", Line="0")
+        parameters = output.find("PluginParameters")
+        if parameters is None:
+            parameters = ET.SubElement(output, "PluginParameters")
+        # Tasmota's receive buffer cannot hold a full 512-slot ArtDmx packet.
+        parameters.attrib.update(outputIP=destination, outputUni="0", transmitMode="Partial", UniverseChannels="6")
+
+    groups = engine.findall("FixtureGroup")
+    pillars = [group for group in groups if group.findtext("Name") == "Pillars"]
+    if len(pillars) > 1:
+        raise ValueError("Workspace contains duplicate Pillars fixture groups")
+    if pillars:
+        group = pillars[0]
+        for head in group.findall("Head"):
+            group.remove(head)
+    else:
+        group_id = max((int(group.attrib["ID"]) for group in groups), default=-1) + 1
+        group = ET.Element("FixtureGroup", ID=str(group_id))
+        ET.SubElement(group, "Name").text = "Pillars"
+        index = max(i for i, node in enumerate(engine) if node.tag in ("Fixture", "FixtureGroup")) + 1
+        engine.insert(index, group)
+    size = group.find("Size")
+    if size is None:
+        size = ET.SubElement(group, "Size")
+    size.attrib.update(X=str(len(bulb_ids)), Y="1")
+    for index, name in enumerate(bulbs):
+        ET.SubElement(group, "Head", X=str(index), Y="0", Fixture=bulb_ids[name]).text = "0"

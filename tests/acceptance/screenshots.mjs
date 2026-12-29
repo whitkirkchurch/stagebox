@@ -261,22 +261,16 @@ try {
         );
       }
       if (target === "lights") {
-        const lightingCaption = scene.offline
-          ? "Unreachable"
-          : scene.lighting
-            ? "Turn power off"
-            : "Turn power on";
-        const lighting = page.getByRole("button", {
-          name: lightingCaption,
-          exact: true,
-        });
-        await lighting.waitFor();
-        assert.equal(await lighting.isEnabled(), !scene.offline, scene.file);
+        assert.equal(
+          await page.getByRole("button", { name: /^Turn power (on|off)$/ }).count(),
+          0,
+          scene.file,
+        );
         assert.equal(
           await page
             .getByRole("button", { name: "stage brightness half", exact: true })
             .isEnabled(),
-          !!scene.lighting && !scene.offline,
+          true,
           scene.file,
         );
         await page
@@ -286,7 +280,7 @@ try {
           await page
             .locator(".stagebox-lights .stagebox-section__title")
             .allTextContents(),
-          ["Power", "Stage", "Brightness", "Main hall", "Brightness", "Colour"],
+          ["Stage", "Brightness", "Main hall", "Brightness", "Colour"],
           scene.file,
         );
         assert.equal(
@@ -320,7 +314,7 @@ try {
           assert.equal(await row.locator('[aria-pressed="true"]').count(), 1);
           assert.equal(
             await row.getByRole("button").first().isEnabled(),
-            !!scene.lighting,
+            true,
           );
         }
         assert.ok(

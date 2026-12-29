@@ -22,3 +22,6 @@ inventory/group_vars/**/*.yml
 inventory/host_vars/
 inventory/secrets/
 files/qlcplus/wcc.qxw
+
+# Generated QLC workspace with private Art-Net addresses.
+/build/qlcplus/

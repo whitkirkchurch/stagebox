@@ -211,7 +211,7 @@ class ApplicationDeploymentTests(unittest.TestCase):
         demo = json.loads((REPO / "tests/acceptance/screenshots/demo.json").read_text())
         self.assertNotIn("dashboard", demo)
 
-    def test_restored_panels_keep_the_sequenced_sound_control(self):
+    def test_shipped_panels_expose_only_the_sequenced_sound_power_control(self):
         demo = json.loads((REPO / "tests/acceptance/screenshots/demo.json").read_text())
         site = SiteConfig.model_validate(demo["site"])
         controller = shipped_controller(site)
@@ -226,9 +226,9 @@ class ApplicationDeploymentTests(unittest.TestCase):
         buttons = {b["label"]: b for s in controller.model.sections() for b in s["buttons"]}
         self.assertEqual(
             [b["intent"]["device"] for b in buttons.values() if b["intent"]["action"] == "togglePower"],
-            ["audio", "lighting"],
+            ["audio"],
         )
-        for label in ["Half", "Mixed", "Sound: Turn power on"]:
+        for label in ["Half", "Mixed", "Turn power on"]:
             self.assertTrue(buttons[label]["enabled"])
         commands = controller.power.toggle("audio")
         self.assertTrue(all(isinstance(c, PowerCommand) for c in commands))

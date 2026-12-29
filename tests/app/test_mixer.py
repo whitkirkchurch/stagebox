@@ -36,6 +36,7 @@ def mixer_controller(*, dispatch=True):
     raw = yaml.safe_load((Path(__file__).parents[2] / "roles/app/defaults/main.yml").read_text())[
         "app_dashboard_config"
     ]
+    raw["automaticLightingPower"] = False
     controller = Controller(
         Configuration(
             DashboardConfig.model_validate(raw),

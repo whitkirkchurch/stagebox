@@ -68,3 +68,46 @@ Prefer **`stagebox-mode`** so QLC program/run and blanking stay aligned.
 A playbook run with the **`qlcplus`** tag does not force **`qlc run`** when TigerVNC is up for programming. It still updates unit files and launchers; the **Restart qlcplus** handler skips restart while **`stagebox-vnc-virtual`** is active.
 
 **`screen dashboard`** via Ansible is uncommon; if you run **`stagebox-screen-apply.sh dashboard`**, it clears transient boot-guard state but keeps **`ever-healthy`** so a healthy kiosk does not flash “Starting…” after every switch back from desktop.
+
+## Patching Tasmota bulbs in QLC+
+
+Use a private workspace copy for Art-Net because QLC+ stores the Pi and bulb IP
+addresses in the XML. The generator updates the supplied workspace in place.
+Set `STAGEBOX_INFRASTRUCTURE_INVENTORY` if the infrastructure checkout is
+outside the default sibling location. The inventory map must include the
+`tasmota` group. For a separate site map, pass `--inventory-map PATH`.
+
+```sh
+mkdir -p build/qlcplus
+cp -n "${STAGEBOX_SITE_DIR:-.}/files/qlcplus/wcc.qxw" build/qlcplus/wcc.qxw
+uv run --locked --group dev python scripts/generate-colour-cycle-matrix-functions.py \
+  --patch-bulbs --workspace build/qlcplus/wcc.qxw
+```
+
+Provision each bulb in single-light mode with
+`ArtNetConfig {"Cols":0,"Universe":0,"Offset":0,"Dimmer":100}` and `ArtNet Start`.
+Each bulb gets its own QLC+ universe with a unicast output to its reserved
+address. Every output sends Art-Net universe 0, and each fixture starts at DMX
+address 1 (Tasmota offset 0).
+QLC+ sends six slots per packet in Partial mode to fit the Tasmota receive buffer.
+
+The generator also creates the **Pillars** fixture group in inventory order and
+generates the same colour and mixer choices as **Main hall**. Use the generated
+`wcc.dashboard.json` as the `app_dashboard_config` Ansible override when deploying
+the matching workspace. Both files are generated together so the dashboard and
+QLC+ use the same function names. The Full preset uses a spare DMX slot to track
+selection in QLC+. Set the bulbs' Art-Net dimmer to 100% during provisioning.
+
+The generated dashboard opts into automatic lighting power. Selecting a
+brightness preset for Stage or Main hall requests the Shelly and waits for
+confirmed power before starting its cues. Pillars uses Art-Net independently.
+The Shelly switches off after 30 seconds with Stage and Main hall idle, even
+while Pillars is running. A new Stage or Main hall request resets the countdown. **All off** cancels pending lighting requests, stops the cues and
+switches off the Shelly immediately.
+
+Install `IoTorero-Tasmota-RGBCW.qxf` from the repository fixture directory in the
+QLC+ fixture library before opening the patched workspace. The generator binds
+outputs to the inventoried Pi address, so use that host to exercise live output.
+In QLC+ Simple Desk, set one bulb to red and another to blue, then check their
+colours and independence. Check that a bulb resumes its assigned colour after
+rejoining Wi-Fi.
