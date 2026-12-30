@@ -1,189 +1,118 @@
 # Stagebox
 
-Stagebox gives volunteers a touchscreen to control lights, sound and power. It
-was built for Whitkirk Community Centre, where the setup cost around £300 for
-the job we would otherwise have bought a roughly £3,000 commercial system to do.
+Stagebox turns a Raspberry Pi and touchscreen into a control panel for venue
+lighting and sound. Operators can select lighting looks and switch configured
+supplies without opening the lighting editor. Technicians configure fixtures and
+scenes in QLC+.
 
-It runs on 64-bit Raspberry Pi OS Desktop with labwc/Wayland, QLC+ 5, FastAPI
-and a Chromium kiosk. See the [dashboard screenshots](docs/screenshots.md),
-[enclosure and hardware dimensions](enclosure/README.md) or
-[contribution guide](CONTRIBUTING.md).
+The [site playbook](playbooks/site.yml) applies a set of Ansible roles to the Pi.
+It installs QLC+ for DMX output, the Stagebox controller and dashboard, and
+Chromium in kiosk mode. Managed power supplies, USB and Bluetooth audio, remote
+programming and health reporting are optional.
 
 <img src="docs/images/home.png" alt="Stagebox home screen" width="250"> <img src="docs/images/lighting-scenes-active.png" alt="Independent stage and hall lighting controls" width="250">
 
-## Documentation
+## Getting started
 
-Maintainer docs live under **`docs/`** (Ansible, architecture, runtime behaviour — not touchscreen operator guides). New to the repo: start with [architecture](docs/architecture.md).
+Deploy a single Pi using a local inventory. The steps below use the included
+Pi-only example and require no shared inventory, Vault or managed power plugs.
 
-| Doc                                               | Contents                                                 |
-| ------------------------------------------------- | -------------------------------------------------------- |
-| [behaviour-tests.md](docs/behaviour-tests.md)     | Executable Gherkin, fixtures and known gaps              |
-| [screenshots.md](docs/screenshots.md)             | Dashboard images and public asset hosting                |
-| [architecture.md](docs/architecture.md)           | Services, users, ports, touch → Stagebox → QLC+          |
-| [ansible.md](docs/ansible.md)                     | Inventory, bootstrap, tags, CI                           |
-| [configuration.md](docs/configuration.md)         | `vars.yml`, ownership, secrets                           |
-| [variables.md](docs/variables.md)                 | Every variable and default (generated)                   |
-| [application.md](docs/application.md)             | Python services, configuration and migration             |
-| [audio.md](docs/audio.md)                         | Limited USB output and stereo calibration                |
-| [qlcplus.md](docs/qlcplus.md)                     | QLC+ install, workspace, web API                         |
-| [operation-modes.md](docs/operation-modes.md)     | `stagebox-mode` (qlc + screen axes)                      |
-| [vnc.md](docs/vnc.md)                             | wayvnc vs TigerVNC                                       |
-| [display-and-kiosk.md](docs/display-and-kiosk.md) | Blanking, wake shield, kiosk                             |
-| [watchdog.md](docs/watchdog.md)                   | updown.io and `/stagebox/health`                         |
-| [shelly.md](docs/shelly.md)                       | MQTT devices, Power gate, local fail-safe                |
-| [tasmota.md](docs/tasmota.md)                     | Standalone IoTorero bulbs, HTTP setup and MQTT isolation |
+### 1. Prepare the Pi and control machine
 
-## Quick start
-
-Use a spare Pi and a Mac or Linux control machine on the same network. The pinned
-QLC+ build targets Bookworm arm64. Check the
-[QLC+ compatibility notes](docs/qlcplus.md#install-on-raspberry-pi) before choosing
-a different OS release.
-
-### 1. Flash and boot the Pi
-
-1. Use **Raspberry Pi Imager** (or equivalent) with **Raspberry Pi OS (64-bit) Desktop**.
-2. In imager options: set **hostname**, **username/password**, **timezone**, and enable **SSH** (password auth is fine for the first hour).
-3. Connect **Ethernet** (or configure Wi‑Fi in imager). Boot the Pi.
-4. Find its IP (`ping hostname.local`, router DHCP list, or `arp -a`).
-5. SSH once to confirm login: `ssh youruser@<pi-ip>`.
-
-`stagebox_kiosk_user` and `ansible_user` in inventory **must match** this Linux user (example uses `pi`; Pi Imager may create a different name).
-
-### 2. Clone the repo on your control machine
+- Use Raspberry Pi Imager to install **Raspberry Pi OS Desktop (64-bit,
+  Bookworm)**. The default QLC+ package targets Bookworm arm64. See
+  [QLC+ compatibility](docs/qlcplus.md#install-on-raspberry-pi) for other releases.
+- Set a username, enable SSH and connect the Pi to the network. Connect the
+  touchscreen and confirm you can log in over SSH. The login user needs sudo.
+- On a Mac or Linux control machine, install
+  [uv](https://docs.astral.sh/uv/getting-started/installation/), then run:
 
 ```bash
-git clone https://github.com/whitkirkchurch/stagebox-public.git stagebox
+git clone https://github.com/whitkirkchurch/stagebox.git
 cd stagebox
 uv sync --locked --group dev
 .venv/bin/ansible-galaxy collection install -r requirements.yml
 ```
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first. Python dependencies and tool groups are declared in `pyproject.toml` and resolved in `uv.lock`.
+### 2. Configure inventory and SSH
 
-Ansible is only in **`.venv/bin/`** — use that path for all playbooks below.
-
-### 3. Inventory and variables
-
-Copy the Pi-only inventory and set the Pi address and login user.
+From the repository root, copy the example:
 
 ```bash
 cp inventory/pi.yml.example inventory/hosts.yml
+```
+
+Set `ansible_host` to the Pi's address. Set both `ansible_user` and
+`stagebox_kiosk_user` to the user created in Raspberry Pi Imager. Check that
+Ansible selects `pi-stagebox` and install an SSH key:
+
+```bash
 .venv/bin/ansible-inventory --graph
-```
-
-The dashboard binds to loopback, and remote desktop is disabled by default. For
-remote access on a trusted management network, see
-[network architecture](docs/architecture.md#network) and [VNC](docs/vnc.md).
-Leave UFW off until key-based SSH works from the management subnet.
-
-Use [the full example inventory](inventory/hosts.yml.example) and
-[site variables template](inventory/group_vars/stagebox/vars.yml.example) to add
-Shelly or Tasmota devices. Keep local credentials in a protected Vault. A private
-repo can supply the entire site through an
-[external deployment checkout](docs/ansible.md#external-deployment-checkout).
-
-### 4. SSH key for Ansible
-
-```bash
-ssh-keygen -t ed25519 -f ~/.ssh/stagebox_pi_ed25519 -C "stagebox ansible" -N ""
-```
-
-Install the public key on the Pi (password prompted once):
-
-```bash
+ssh-keygen -t ed25519 -f ~/.ssh/stagebox_pi_ed25519 -C "stagebox ansible"
 ./scripts/bootstrap-ssh-key.sh
 ```
 
-The script reads the selected Ansible inventory and uses `ssh-copy-id`, then tests login directly with the new key.
+Load passphrase-protected keys into your SSH agent before running Ansible. If
+you already have a working SSH key, set `ansible_ssh_private_key_file` to its
+path and skip key generation and bootstrap. See
+[Ansible and SSH hardening](docs/ansible.md#control-machine-setup-and-ssh)
+before enabling UFW or disabling password login.
 
-Alternative — key in `vars.yml` first, then:
-
-```bash
-# Paste contents of ~/.ssh/stagebox_pi_ed25519.pub into stagebox_admin_ssh_public_key
-.venv/bin/ansible-playbook playbooks/bootstrap-ssh-key.yml --ask-pass
-```
-
-Verify key login: `ssh -i ~/.ssh/stagebox_pi_ed25519 youruser@<pi-ip>`.
-
-### 5. Run the site playbook
+### 3. Deploy the Pi
 
 ```bash
 .venv/bin/ansible-playbook playbooks/site.yml
 ```
 
-The first run installs QLC+, the dashboard and locked runtime dependencies. Add
-`-e @/absolute/path/to/site.vault` when your configuration uses Vault variables.
-See [application migration](docs/application.md#upgrade-and-rollback) for existing installations.
+The touchscreen should open the dashboard. On the Pi, check the controller with
+`systemctl status stagebox` or open `http://127.0.0.1:1880/dashboard/home`.
+The dashboard listens on loopback and VNC starts disabled. See
+[network settings](docs/architecture.md#network) and [VNC](docs/vnc.md) for
+management access. The lighting checks need the workspace and cues configured
+in the next step.
 
-Optional reboot at the end:
+### 4. Configure lighting for your venue
 
-```bash
-.venv/bin/ansible-playbook playbooks/site.yml -e stagebox_reboot_after_run=true
-```
+Save your QLC+ workspace at `files/qlcplus/wcc.qxw` on the control machine and
+place any custom fixture definitions in `files/qlcplus/fixtures/`. Set
+`app_dashboard_config` in `inventory/group_vars/stagebox/vars.yml` to match
+your zones and fixture groups. Follow the [workspace setup](docs/qlcplus.md#workspace) and
+[scene generation](docs/qlcplus-colour-cycle.md#workspace-generation) guides,
+then run the site playbook again. Ansible keeps a timestamped backup when it
+replaces an existing workspace on the Pi. Save Pi-side edits back to your
+deployment before provisioning again.
 
-Re-run is idempotent. Tag reference: [docs/ansible.md](docs/ansible.md).
-
-### 6. QLC+ workspace and modes
-
-Supply your own QLC+ workspace at `files/qlcplus/wcc.qxw` or in the private deployment. The role backs up a differing workspace on the Pi before replacing it. The checked-in `demo.qxw` is synthetic and is used by the test suite. See [workspace configuration](docs/qlcplus.md#workspace).
-
-**Normal live show** on the touchscreen (after the workspace is on the Pi):
+Connect and test your DMX fixtures. For normal operation, run these commands on
+the Pi as the kiosk user:
 
 ```bash
 stagebox-mode qlc run
 stagebox-mode screen dashboard
 ```
 
-Use **`stagebox-mode`** on the Pi (or over SSH). **`qlc`** (run or program) and **`screen`** (dashboard or desktop) are separate axes; Stagebox is not toggled by this tool.
-
-With [VNC configured](docs/vnc.md), edit a workspace while the kiosk stays up: `stagebox-mode qlc program`, connect to **5901**, save, then `stagebox-mode qlc run`. What each command starts and stops, and the other workflows, are in [docs/operation-modes.md](docs/operation-modes.md). QLC+ install and API: [docs/qlcplus.md](docs/qlcplus.md). VNC: [docs/vnc.md](docs/vnc.md).
-
-### 7. Post-install checks
-
-`scripts/verify-pi.sh` checks the Pi and any configured plugs and bulbs. Pass
-`--vault-file=/absolute/path/to/site.vault` if your deployment uses a Vault. It is
-read-only by default. Add `--exercise` to also drive the unit: it switches QLC+
-and the screen between their modes, and presses the real dashboard buttons to
-turn the plug on and off, start scenes, and check the unreachable-plug, heartbeat
-and fail-safe behaviour (it briefly blocks a device's MQTT connection with
-`iptables` and stops Stagebox and the broker). The lights go on and off and the
-screen blanks, so never run it during a show. The plug returns to its starting
-state afterwards. Select a device with `--device=<inventory-name>` when testing
-multiple supplies. The full run takes about fifteen minutes because of the
-heartbeat and fail-safe waits. Add `--quick` to skip those. Run `npm ci` at the
-repository root first to install the browser test dependencies.
-
-| Check                      | Command / URL                                                                                    |
-| -------------------------- | ------------------------------------------------------------------------------------------------ |
-| Application service        | `systemctl status stagebox` on the Pi                                                            |
-| Dashboard (kiosk target)   | `http://127.0.0.1:1880/dashboard/home` on the Pi                                                 |
-| QLC+ web (localhost on Pi) | `http://127.0.0.1:9999`                                                                          |
-| Health endpoint            | `curl -s http://127.0.0.1:1880/stagebox/health` on the Pi                                        |
-| User services              | `systemctl --user status qlcplus5 stagebox-kiosk stagebox-display-blank-wayland` (as kiosk user) |
-
-On the Pi, turn off **Settings → Screen blanking** in Raspberry Pi OS if it conflicts with `display_power` (second `swayidle`). See [docs/display-and-kiosk.md](docs/display-and-kiosk.md).
-
-When SSH from `stagebox_admin_cidr` is stable, set **`stagebox_enable_ufw: true`** in `vars.yml` and run `.venv/bin/ansible-playbook playbooks/site.yml --tags hardening`.
-
-To edit scenes or upgrade an installation, see [docs/application.md](docs/application.md).
-
-## What gets installed
-
-[docs/architecture.md](docs/architecture.md) describes what each role owns, the services it runs and the files it installs. Role tags are in [docs/ansible.md](docs/ansible.md#tags).
-
-## CI
-
-Pull requests run pre-commit, playbook syntax checks, unit tests and behaviour acceptance tests in CI; see [docs/ansible.md](docs/ansible.md#ci).
+On the Pi, open the dashboard and confirm each zone responds. Check
+`http://127.0.0.1:1880/stagebox/health` for missing cues or unavailable services.
+See [operation modes](docs/operation-modes.md) for programming workflows and the
+[configuration guide](docs/configuration.md) for optional hardware and secrets.
 
 ## Try it without hardware
 
-Install the Python dependencies as above, then use Node.js 24 and Chromium to
-run the [behaviour suite](docs/behaviour-tests.md) or
-[generate demo screenshots](docs/screenshots.md). The browser fixtures exercise
-the actual dashboard through simulated hardware interfaces.
+Generate [dashboard screenshots](docs/screenshots.md) or run the
+[behaviour tests](docs/behaviour-tests.md) with simulated hardware. Both use
+the real dashboard and require the project Python environment, Node.js 24
+and Chromium.
+
+## Documentation
+
+| Task                                             | Guide                                                                                                                                                  |
+| ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Deploy, update or verify a Pi                    | [Ansible](docs/ansible.md), [configuration](docs/configuration.md), [variable reference](docs/variables.md)                                            |
+| Configure fixtures, scenes or programming access | [QLC+](docs/qlcplus.md), [scene generation](docs/qlcplus-colour-cycle.md), [operation modes](docs/operation-modes.md), [VNC](docs/vnc.md)              |
+| Set up audio or managed devices                  | [USB and Bluetooth audio](docs/audio.md), [Shelly power devices](docs/shelly.md), [Tasmota bulbs](docs/tasmota.md)                                     |
+| Maintain the appliance                           | [Architecture](docs/architecture.md), [application](docs/application.md), [display and kiosk](docs/display-and-kiosk.md), [watchdog](docs/watchdog.md) |
+| Build an enclosure or contribute                 | [Enclosure](enclosure/README.md), [contributing](CONTRIBUTING.md)                                                                                      |
 
 ## License
 
-Stagebox project files are available under the [MIT license](LICENSE).
-Bundled Lato fonts have their own [license and notices](src/stagebox/static/fonts/LICENSE.txt).
+Stagebox is available under the [MIT license](LICENSE). Bundled Lato fonts have
+their own [license and notices](src/stagebox/static/fonts/LICENSE.txt).

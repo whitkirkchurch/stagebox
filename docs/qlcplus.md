@@ -24,11 +24,21 @@ Set `qlcplus_web_enable: false` or `qlcplus_web_auth: true` in `vars.yml` if you
 
 ## Workspace
 
-- Default path: **`qlcplus_workspace_path`** → `~/Desktop/wcc.qxw` (via `qlcplus_workspace_desktop_file`)
-- The **qlcplus** role copies `files/qlcplus/wcc.qxw` to that path when the file exists in the repo, and skips it when `qlcplus_workspace_path` is empty. A differing Pi-side file is first backed up next to it (`wcc.qxw.<n>.<timestamp>~`), and show mode restarts only if the file changed (never while programming on `:1`)
-- Show and program launchers pass **`--open`** when the file exists (`stagebox-qlcplus-show.sh`, `stagebox-qlcplus-programming.sh`)
+Save the production workspace as `files/qlcplus/wcc.qxw` in your deployment.
+The role copies it to `~/Desktop/wcc.qxw` by default and backs up an existing,
+different file alongside it. The show and programming launchers open that file
+when present. Set `qlcplus_workspace_path: ""` to disable workspace deployment.
 
-Supply the site workspace at `files/qlcplus/wcc.qxw` in the deployment directory. The packaged `demo.qxw` uses synthetic fixtures and backs the public regression tests. Programming over VNC saves to the Pi’s Desktop copy, so run `propose-qlc-workspace.sh` before the next playbook run; otherwise Ansible replaces those changes with the repo copy (the old file is kept as a timestamped backup). The scripts below work out the Pi-side location the way the role does, from `vars.yml` over the role defaults (so a custom `stagebox_kiosk_user`, `stagebox_qlc_service_user` or `qlcplus_workspace_path` is honoured), using the PyYAML in `.venv`. They stop with an error if the path is empty (no workspace) or uses a template other than plain variable references.
+The included `demo.qxw` uses synthetic fixtures for tests. For a real deployment,
+configure the fixtures and groups for your venue and
+[generate the scenes](qlcplus-colour-cycle.md#workspace-generation) that match
+your dashboard configuration.
+
+After programming on the Pi, save the workspace and fixture definitions back
+to your deployment before running Ansible again. The helpers resolve the Pi-side
+path from inventory and the role defaults. An
+[external deployment checkout](ansible.md#external-deployment-checkout) supplies
+its own workspace and fixtures and receives workspace pull requests.
 
 | Command                                             | What it does                                                                                                                |
 | --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
@@ -37,12 +47,6 @@ Supply the site workspace at `files/qlcplus/wcc.qxw` in the deployment directory
 | `scripts/sync-qlc-workspace.sh pull-fixtures [DIR]` | Copy the Pi’s custom fixture definitions to `files/qlcplus/fixtures/` (or `DIR`), removing any that are no longer on the Pi |
 | `scripts/propose-qlc-workspace.sh`                  | Pull the workspace and fixtures from the Pi into a temporary worktree of `origin/main`, then commit, push and open a PR     |
 | `scripts/propose-qlc-workspace.sh --dry-run`        | Same, but print the PR description (including added, removed and renamed functions) and publish nothing                     |
-
-After programming on the Pi, run `propose-qlc-workspace.sh` from your site deployment to keep its workspace and fixture definitions in step. It does nothing when they already match.
-
-For an [external deployment checkout](ansible.md#external-deployment-checkout),
-the role and helpers use its workspace and fixtures. The proposal script
-opens the PR in the deployment repository.
 
 ### Custom fixtures
 

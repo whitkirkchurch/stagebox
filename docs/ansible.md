@@ -2,22 +2,34 @@
 
 ## Control machine setup and SSH
 
-First-time setup (virtualenv, inventory files, SSH key bootstrap) is the [quick start in the README](../README.md#quick-start). Run Ansible from **`.venv/bin/ansible-playbook`**, never a global install. `pre-commit install` is optional and matches CI. The collection installer reads the upstream Git tags pinned in `requirements.yml`.
+Follow [Getting started](../README.md#getting-started) for a standalone Pi.
+Run Ansible from the project virtual environment. The collection installer uses
+the Git tags pinned in [requirements.yml](../requirements.yml).
 
-Set `stagebox_admin_ssh_public_key` in `vars.yml` and keep `stagebox_ssh_pubkey_authentication: true` so hardening leaves pubkey auth enabled. If pubkey auth was disabled on the Pi, run `--tags hardening` once after bootstrapping the key.
+The SSH bootstrap helper installs the key selected by inventory and tests login.
+To use the bootstrap playbook instead, set `stagebox_admin_ssh_public_key` in
+your local site variables and run:
+
+```bash
+.venv/bin/ansible-playbook playbooks/bootstrap-ssh-key.yml --ask-pass
+```
+
+Keep `stagebox_ssh_pubkey_authentication: true`. Test key login from
+`stagebox_admin_cidr` before enabling UFW or disabling SSH password logins.
+Apply these changes with `playbooks/site.yml --tags hardening`.
 
 ## Shared inventory
 
-The default inventory is the local `inventory/hosts.yml`. Copy
-`inventory/pi.yml.example` for a Pi-only deployment or use
-`inventory/hosts.yml.example` to see the optional device groups. Keep group and
-host overrides alongside the selected inventory. Inspect host selection with
-`.venv/bin/ansible-inventory --graph`.
+The default inventory is `inventory/hosts.yml`. Use the
+[Pi-only example](../inventory/pi.yml.example) for one Pi or the
+[full example](../inventory/hosts.yml.example) for optional device groups.
+Keep overrides in `group_vars` and `host_vars` beside the selected inventory.
+Check host selection with `.venv/bin/ansible-inventory --graph`.
+Keep `ansible-inventory --list` output private because it can contain secrets.
 
-An external inventory can use the provided adapter to map deployment device IDs
-to records in a central inventory. The adapter reads host addresses from
-`all.hosts` and uses the deployment's mapping to keep MQTT device IDs stable.
-Treat `ansible-inventory --list` output as private because it can contain secrets.
+Use the [external deployment checkout](#external-deployment-checkout) to
+resolve addresses from a central inventory. The adapter reads `all.hosts` and
+uses the deployment's mapping to keep MQTT device IDs stable.
 
 ## External deployment checkout
 
@@ -58,13 +70,25 @@ Optional reboot at end (default off): `-e stagebox_reboot_after_run=true` or set
 
 ## Verifying a run
 
-Run `scripts/verify-pi.sh --vault-file=inventory/secrets/stagebox.vault` with the
-same Vault password source as provisioning. It checks the Pi, Shelly plugs and
-bulb HTTP and MQTT access. See [README](../README.md#7-post-install-checks).
+For a standalone Pi with the default loopback listener, check the dashboard and
+`http://127.0.0.1:1880/stagebox/health` on the Pi.
+
+For a deployment with the dashboard reachable from the control machine, run
+`./scripts/verify-pi.sh` for read-only checks of the Pi and configured devices.
+The script uses SSH, Node.js and the Pi's inventory address to check the
+dashboard. For Vault-backed deployments, pass `--vault-file=<path>` and use the
+same Vault password source as provisioning.
+
+During a maintenance window, use `--exercise` to test dashboard controls,
+operation modes, power sequencing and recovery on real devices. The QLC+
+programming check requires the virtual VNC desktop. It switches
+outputs and briefly interrupts the broker and Stagebox. Run `npm ci` first.
+Allow about 15 minutes for the full run, or add `--quick` to skip heartbeat and
+fail-safe waits. Use `--device=<inventory-name>` to select a managed supply.
 
 ## Tags
 
-The **`display`** tag maps to role `display_power` (not a tag named `display_power`).
+Use the `display` tag to run the `display_power` role.
 
 <!-- prettier-ignore-start -->
 <!-- BEGIN GENERATED: tags -->
@@ -85,45 +109,21 @@ The **`display`** tag maps to role `display_power` (not a tag named `display_pow
 <!-- END GENERATED: tags -->
 <!-- prettier-ignore-end -->
 
-`update` is a second tag on the `common` role, not a separate role. The apt dist-upgrade it exists for only runs when `stagebox_apt_upgrade: true`.
-
-Examples:
+The `update` tag selects `common`. Set `stagebox_apt_upgrade: true` to run
+its distribution upgrade task.
 
 ```bash
-.venv/bin/ansible-playbook playbooks/site.yml -e @inventory/secrets/stagebox.vault --tags app
-.venv/bin/ansible-playbook playbooks/site.yml -e @inventory/secrets/stagebox.vault --tags display,kiosk
-.venv/bin/ansible-playbook playbooks/shelly.yml -e @inventory/secrets/stagebox.vault
-.venv/bin/ansible-playbook playbooks/site.yml -e @inventory/secrets/stagebox.vault --skip-tags qlcplus
+.venv/bin/ansible-playbook playbooks/site.yml --tags app
+.venv/bin/ansible-playbook playbooks/site.yml --tags display,kiosk
 ```
 
-Shelly Gen2 plug WiFi / Bluetooth / default-off / **on-plug heartbeat script** provision is **`playbooks/shelly.yml`** (control machine → the plug in the `shelly` inventory group over HTTP); it is not part of `site.yml` — see [shelly.md](shelly.md).
-
-Standalone IoTorero bulbs use [playbooks/tasmota.yml](../playbooks/tasmota.yml),
-not the Shelly playbook or a `site.yml` device tag. It provisions the `tasmota`
-group over local HTTP, one bulb at a time (`serial: 1`), explicitly loads the
-private stagebox vars file, and loads shared common MQTT defaults without replacing
-inventory overrides. Provision the Pi broker first with `site.yml --tags mqtt`;
-its accounts and firewall lifecycle cover the union of Shellys and bulbs.
-See [tasmota.md](tasmota.md) for factory-AP setup, credentials and recovery limits.
+Use the separate [Shelly](shelly.md) and [Tasmota](tasmota.md) playbooks after
+provisioning the Pi broker.
 
 ## CI
 
-Pull requests run pre-commit for linting and static analysis, plus `ansible-playbook --syntax-check` with example inventory copied to `hosts.yml`. The independent `shelly-tests` and `power-tests` jobs run device firmware regression tests and power provisioning/verification tests. The `app-tests` job runs Python tests and strict mypy. The `acceptance` job runs the [behaviour acceptance and accessibility suites](behaviour-tests.md) on a shared runner. See `.github/workflows/ci.yml` and `.pre-commit-config.yaml`.
-
-The `power-tests` job runs two pytest workers on one Actions runner, so the tests share one dependency install. The job allows 20 minutes for setup and tests, logs test progress, and reports the ten slowest tests when the suite finishes.
-
-| Hook                  | Checks                                                                                                                                                                                                      |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ansible-lint/yamllint | Roles, playbooks, YAML style                                                                                                                                                                                |
-| prettier              | YAML, JSON, Markdown formatting                                                                                                                                                                             |
-| zizmor                | GitHub Actions workflow security                                                                                                                                                                            |
-| ruff                  | Python lint + format (`scripts/`, `roles/*/files`)                                                                                                                                                          |
-| shellcheck            | Every shell script outside `enclosure/` (not covered yet); `*.sh.j2` templates are first rendered with role defaults + example inventory (`scripts/lint-shell.py`)                                          |
-| role variables        | `scripts/check-role-variables.py`: one owner per variable; shared ones live in `roles/common/defaults`                                                                                                      |
-| mypy                  | Strict application typing using the locked uv project environment                                                                                                                                           |
-| uv lock               | Check dependency metadata against the canonical lock                                                                                                                                                        |
-| Gherkin contracts     | `tests/acceptance/coverage.mjs`: valid Gherkin, unique scenario identities and reviewed contract snapshots                                                                                                  |
-| eslint                | Dashboard JavaScript, QLC+ RGB scripts and repo scripts                                                                                                                                                     |
-| generated docs        | `scripts/generate-docs.py`: rewrites the generated tables in `docs/` from role defaults, meta, `site.yml` and task files (fails if it changed anything; stage and rerun) and fails on broken relative links |
-
-The published mypy hook uses `uv run --locked` with project dependencies; other hooks install their own environments.
+The [CI workflow](../.github/workflows/ci.yml) runs pre-commit, Ansible syntax
+checks, application and device tests, [behaviour tests](behaviour-tests.md),
+accessibility checks and enclosure validation. See
+[pre-commit configuration](../.pre-commit-config.yaml) for the hook list.
+The generated-docs hook rebuilds reference tables and checks relative links.

@@ -44,21 +44,19 @@ dependencies return without requiring a reboot, SSH access or technical interven
   acceptance criteria. Cover interrupted operations and delayed responses with
   regression tests, and verify hardware-dependent behaviour on the Pi.
 
-These are requirements for implementation and review, not a claim that every
-failure mode is already covered. See [behaviour-tests.md](behaviour-tests.md) for
-the scope and limits of automated acceptance evidence.
+See [behaviour tests](behaviour-tests.md) for automated coverage and hardware
+verification.
 
 ## Roles and services
 
 `common` owns shared settings and the shell library. `app` deploys Python sources,
 locked dependencies, configuration, host helpers and `stagebox.service` under a
-dedicated account. `qlcplus`, `kiosk`, `display_power` and `vnc` retain their existing
-responsibilities. `mosquitto` owns authenticated broker provisioning; `shelly` is
-applied through the separate device provisioning playbook. `tasmota` provisions
-standalone bulbs through its own serial HTTP playbook, without upgrading firmware.
-The broker remains managed while either the `shelly` or `tasmota` group has hosts.
-`watchdog` gates remote
-pings on show health. `hardening` controls SSH and network access.
+dedicated account. `qlcplus` installs the DMX engine, `kiosk` runs the panel
+dashboard, `display_power` handles idle blanking and `vnc` configures optional
+remote desktop access. `mosquitto` manages the MQTT broker while either
+device group has hosts. The separate `shelly` and `tasmota` playbooks configure
+their respective devices. `watchdog` reports health remotely, `wifi` handles
+Wi-Fi recovery and `hardening` configures SSH and firewall rules.
 
 The application remains running when `stagebox-mode` changes either lighting or
 screen mode. QLC+ and panel services run as the kiosk user. The application runs

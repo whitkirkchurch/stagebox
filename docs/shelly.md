@@ -1,10 +1,11 @@
 # Shelly power devices
 
-One or more **Shelly Gen2** devices (Plus Plug family, with scripting and MQTT support) supply fixtures on the lighting LAN. The Pi stays on hard power. **QLC+** runs lighting; **Stagebox** owns desired state and orchestration; **Mosquitto** on the Pi transports messages; the **Shelly script** independently enforces the local fail-safe. Gen1 devices and cloud control are out of scope.
+Use **Shelly Gen2** plugs from the Plus family to switch lighting or sound
+supplies over local MQTT. Keep the Pi on unswitched power. Each plug runs a
+local fail-safe that turns its supply off when Stagebox heartbeats expire.
 
-Standalone [IoTorero Tasmota bulbs](tasmota.md) belong only to the `tasmota`
-inventory group, not `shelly`. They share the broker but not dashboard power
-controls, power groups or the Shelly heartbeat/fail-safe protocol.
+The separate [Tasmota bulb role](tasmota.md) uses the same broker with its own
+inventory group, topics and accounts.
 
 ## Inventory and security
 

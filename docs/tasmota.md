@@ -1,12 +1,10 @@
 # Standalone IoTorero bulbs
 
-The `tasmota` role provisions IoTorero RGBCW bulbs already running **Tasmota 16
-on ESP32C3**. It checks firmware/hardware before writes and applies the IoTorero
-GPIO template with `Module 0`. It does **not** flash or upgrade firmware, add
-dashboard controls, run a demo, or install a heartbeat/watchdog. These are not
-Shelly power devices. Provisioning has been exercised on the four site bulbs.
-The role verifies HTTP and MQTT access. Physical light output and outage
-recovery need separate checks.
+The `tasmota` role configures IoTorero RGBCW bulbs already running
+**Tasmota 16 on ESP32C3**. It checks the firmware and hardware, applies the
+IoTorero GPIO template with `Module 0` and verifies HTTP and MQTT access.
+The bulbs use their own broker topics and are operated independently of the
+Stagebox dashboard. Firmware flashing and physical output checks are separate.
 
 ## Inventory and credentials
 

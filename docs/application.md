@@ -1,19 +1,16 @@
 # Python application and native dashboard
 
-Stagebox runs FastAPI and Uvicorn as a single system service. The Python package
-serves plain HTML, CSS and JavaScript locally, without a frontend build step or
-external assets. The kiosk opens `/dashboard/home`. Lato Regular, Medium, Semibold and Bold are
-vendored under `src/stagebox/static/fonts/`, alongside their licence and source
-information. The dashboard serves these files locally; the kiosk role also installs
-them for the GTK boot guard. No font service or Internet connection is needed.
+The `stagebox` system service runs FastAPI and serves the dashboard's HTML,
+CSS, JavaScript and [bundled fonts](../src/stagebox/static/fonts/README.md).
+The kiosk opens `/dashboard/home`.
 
 ## Configuration
 
-The canonical zones, Help URL and appearance are in
-`roles/app/defaults/main.yml` (`app_dashboard_config`). Ansible deploys them to
-`/etc/stagebox/dashboard.json` on every run, replacing any Pi-side edits. Make
-and validate changes in the repository, including the matching QLC workspace,
-before deployment:
+Set `app_dashboard_config` in your site variables to define zones, the Help URL
+and the dashboard appearance. Start from the
+[app role defaults](../roles/app/defaults/main.yml) and update the matching QLC+
+workspace with the configuration. Ansible replaces `/etc/stagebox/dashboard.json`
+on each run. On the Pi, validate the installed configuration and reload it with:
 
 ```bash
 sudo /opt/stagebox/venv/bin/python -c 'from pathlib import Path; from stagebox.config import Configuration; Configuration.load(Path("/etc/stagebox/dashboard.json"), Path("/etc/stagebox/site.json"))'
