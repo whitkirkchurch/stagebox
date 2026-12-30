@@ -67,14 +67,19 @@
   environment:
     XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
 
+# Both QLC+ restarts and kiosk helper updates need a fresh existence check.
 - name: Check whether the window stack helper is installed
-  listen: Restart qlcplus
+  listen:
+    - Restart qlcplus
+    - Restack dashboard above QLC+
   ansible.builtin.stat:
     path: /usr/local/bin/stagebox-window-stack.sh
   register: kiosk_restack_helper
 
-- name: Restack dashboard above QLC+
-  listen: Restart qlcplus
+- name: Run the installed window stack helper
+  listen:
+    - Restart qlcplus
+    - Restack dashboard above QLC+
   ansible.builtin.command: /usr/local/bin/stagebox-window-stack.sh once
   become: true
   become_user: "{{ stagebox_kiosk_user }}"
