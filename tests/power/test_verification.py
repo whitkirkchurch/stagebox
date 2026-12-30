@@ -48,8 +48,11 @@ class VerificationTests(unittest.TestCase):
         self.assertNotIn("vault_passwords", hosts["bulb"])
         self.assertEqual(result.stderr, "")
 
+        # Direct extra vars override inventory, including fields missing from inventory.
+        inventory["_meta"]["hostvars"]["pi"]["app_maintenance_pin"] = ""
+        del inventory["_meta"]["hostvars"]["bulb"]["tasmota_web_password"]
         with tempfile.TemporaryFile(mode="w+t") as vault:
-            json.dump({"vault_pin": "9876", "vault_passwords": {"bulb": "actual-test-password"}}, vault)
+            json.dump({"app_maintenance_pin": "9876", "tasmota_web_password": "actual-test-password"}, vault)
             vault.seek(0)
             result = subprocess.run(
                 [

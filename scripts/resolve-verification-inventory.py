@@ -29,9 +29,9 @@ def main() -> None:
             variables = hosts[name]
             context = _trust({**variables, **vault, "inventory_hostname": name})
             for field in fields:
-                if field in variables:
+                if field in context:
                     try:
-                        variables[field] = render_string(variables[field], context)
+                        variables[field] = render_string(context[field], context)
                     except AnsibleError:
                         sys.exit(f"Cannot resolve {field} for {name}. Supply the site Vault with --vault-file.")
     for variables in hosts.values():
