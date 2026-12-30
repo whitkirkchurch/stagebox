@@ -162,3 +162,15 @@ def test_stopping_last_brightness_scene_allows_idle_cutoff_with_colour_selected(
     controller.tick()
     release = next(command for command in emitted if isinstance(command, PowerRelease))
     assert relay_commands(controller.power.publish(release.device, release.barrier)) == [False]
+
+
+def test_all_off_stops_each_zone_once_before_releasing_an_active_supply():
+    controller, session, _, _, report = setup()
+    assert controller.action(session, {"action": "startScene", "scene": "stage-full"})
+    report(True, 2)
+    assert controller.action(session, {"action": "startScene", "scene": "pillars-full"})
+    batch = controller.power.all_off(audio=False)
+    release = next(i for i, command in enumerate(batch) if isinstance(command, PowerRelease))
+    stops = commands(controller, batch[:release])
+    assert stops.count(("stagebox stage brightness full", 0)) == 1
+    assert stops.count(("stagebox pillars brightness full", 0)) == 1

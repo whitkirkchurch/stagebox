@@ -144,7 +144,6 @@ class PowerService:
             self.lighting.reset_mixers(power_cycle=True)
             if self.lighting.config.automaticLightingPower:
                 self.lighting_forced_off = True
-                commands.extend(self.lighting.action("stopAll", safety_stops=True))
         for group in self.site.powerGroups if audio else []:
             group_state = self.groups.reconcile(group)
             if group_state.desired:
@@ -161,7 +160,7 @@ class PowerService:
             state.desired = False
             state.pending = state.actual is not False or state.interlock
             commands.extend(self.publish(device.name))
-        if lighting and not self.lighting.config.automaticLightingPower:
+        if lighting:
             if any(isinstance(command, PowerRelease) for command in commands):
                 commands[:0] = self.lighting.stop_cues(set(self.lighting.config.independent_cues))
             else:
