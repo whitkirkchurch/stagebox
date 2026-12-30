@@ -56,11 +56,12 @@ done
 # shellcheck source=scripts/load-inventory.sh
 source "${ROOT}/scripts/load-inventory.sh"
 if [[ -n "${VAULT_FILE}" ]]; then
-  INVENTORY="$(ANSIBLE_CONFIG="${ANSIBLE_CONFIG:-${ROOT}/ansible.cfg}" \
-    "${ROOT}/.venv/bin/ansible-inventory" --playbook-dir "${SITE_DIR}/inventory" \
-    --list -e "@${VAULT_FILE}")" || exit 1
+  # ansible-inventory redacts Vault values in its JSON output.
+  VAULT_VALUES="$("${ROOT}/.venv/bin/ansible-vault" view "${VAULT_FILE}")" || exit 1
 fi
-INVENTORY="$("${PYTHON}" "${ROOT}/scripts/resolve-verification-inventory.py" <<<"${INVENTORY}")" || exit 1
+INVENTORY="$("${PYTHON}" "${ROOT}/scripts/resolve-verification-inventory.py" --vault-fd \
+  3< <(printf '%s' "${VAULT_VALUES:-}") < <(printf '%s' "${INVENTORY}"))" || exit 1
+unset VAULT_VALUES
 
 # Print one value from the inventory: the first host of the stagebox and shelly groups and the
 # variables the checks need. Prints nothing when the value is not set. Shelly settings fall back
@@ -635,7 +636,7 @@ check "dashboard configuration validates" remote \
 if [[ -n "${PIN}" ]]; then
   # The PIN goes over stdin, so whatever characters it holds are never parsed by the remote shell.
   check "site json carries the maintenance PIN" remote \
-    "sudo -n python3 -c \"import json,sys;assert str(json.load(open(sys.argv[1])).get('pin','')).strip()==sys.stdin.read().strip()\" ${CONFIG_DIR}/site.json" <<<"${PIN}"
+    "sudo -n python3 -c \"import json,sys;sys.exit(0 if str(json.load(open(sys.argv[1])).get('pin','')).strip()==sys.stdin.read().strip() else 'Deployed maintenance PIN differs from inventory')\" ${CONFIG_DIR}/site.json" < <(printf "%s" "${PIN}")
 else
   echo "SKIP  site json PIN (app_maintenance_pin is not set)"
 fi
@@ -682,7 +683,7 @@ if [[ -n "${bulbs}" ]]; then
   while IFS= read -r bulb; do
     bulb_config="$(inv bulb "${bulb}")" || exit 2
     check "admin HTTP, fast recovery and fresh MQTT state from ${bulb}" remote \
-      "sudo -n ${APP_DIR}/venv/bin/python -m stagebox.probe ${CONFIG_DIR}/site.json tasmota" <<<"${bulb_config}"
+      "sudo -n ${APP_DIR}/venv/bin/python -m stagebox.probe ${CONFIG_DIR}/site.json tasmota" < <(printf "%s" "${bulb_config}")
   done <<<"${bulbs}"
 fi
 

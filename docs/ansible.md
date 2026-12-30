@@ -77,7 +77,9 @@ For a deployment with the dashboard reachable from the control machine, run
 `./scripts/verify-pi.sh` for read-only checks of the Pi and configured devices.
 The script uses SSH, Node.js and the Pi's inventory address to check the
 dashboard. For Vault-backed deployments, pass `--vault-file=<path>` and use the
-same Vault password source as provisioning.
+same Vault password source as provisioning. The verifier reads the encrypted
+Vault directly and reports the failing Tasmota HTTP request, setting, or MQTT
+status check without printing passwords.
 
 During a maintenance window, use `--exercise` to test dashboard controls,
 operation modes, power sequencing and recovery on real devices. The QLC+

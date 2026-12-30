@@ -48,6 +48,34 @@ class VerificationTests(unittest.TestCase):
         self.assertNotIn("vault_passwords", hosts["bulb"])
         self.assertEqual(result.stderr, "")
 
+        # Direct extra vars override inventory, including fields missing from inventory.
+        inventory["_meta"]["hostvars"]["pi"]["app_maintenance_pin"] = ""
+        del inventory["_meta"]["hostvars"]["bulb"]["tasmota_web_password"]
+        with tempfile.TemporaryFile(mode="w+t") as vault:
+            json.dump({"app_maintenance_pin": "9876", "tasmota_web_password": "actual-test-password"}, vault)
+            vault.seek(0)
+            result = subprocess.run(
+                [
+                    "bash",
+                    "-c",
+                    'exec "$1" "$2" --vault-fd 3<&"$3"',
+                    "bash",
+                    sys.executable,
+                    str(helper),
+                    str(vault.fileno()),
+                ],
+                input=json.dumps(inventory),
+                capture_output=True,
+                text=True,
+                check=True,
+                pass_fds=(vault.fileno(),),
+            )
+        hosts = json.loads(result.stdout)["_meta"]["hostvars"]
+        self.assertEqual(hosts["pi"]["app_maintenance_pin"], "9876")
+        self.assertEqual(hosts["bulb"]["tasmota_web_password"], "actual-test-password")
+        self.assertNotIn("vault_pin", hosts["pi"])
+        self.assertNotIn("vault_passwords", hosts["bulb"])
+
     def test_outage_checks_require_disabled_controls_and_automatic_recovery(self):
         script = (REPO / "scripts/verify-pi.sh").read_text()
         outage = script[
