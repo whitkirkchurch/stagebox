@@ -583,7 +583,8 @@ automatic_lighting_exercise() {
   fi
   AUTOMATIC_EXERCISING=true
   if [[ "${QUICK}" != true ]]; then
-    check "record independent supplies before the watchdog exercises" prepare_other_supplies automatic || return 1
+    prepare_other_supplies automatic || return 1
+    ok "record independent supplies before the watchdog exercises"
   fi
   check "start with all exercise zones off" stop_automatic_zones || return 1
   check "Shelly starts the exercise off" wait_for "$((IDLE_SECONDS + 30))" plug_is false || return 1
@@ -673,12 +674,10 @@ automatic_lighting_exercise() {
 lighting_supply_unreachable() {
   curl -fsS -m 5 "http://${PI}:${APP_PORT}/api/state" | "${PYTHON}" -c '
 import json, sys
-state = json.load(sys.stdin)
-assert any(
-    section["title"] == "Brightness · Lighting power unavailable, retrying"
-    for section in state["lightingSections"] if section.get("zone") == "stage"
-)
-'
+checks = json.load(sys.stdin)["health"]["checks"]
+assert any(check["id"] == "power:" + sys.argv[1] and not check["ok"]
+           and check["detail"] == "No fresh device report" for check in checks)
+' "${DEVICE}"
 }
 # Recovery is automatic: unreachable controls are disabled, not retry actions.
 recovered_after_unblock() {
@@ -698,6 +697,7 @@ restore_plug() {
 # Record every peer, including independent loads: service outages can switch them all OFF.
 prepare_other_supplies() {
   local mode="${1:-manual}"
+  [[ "${AUTOMATIC_POWER:-false}" != true ]] || mode=automatic
   local name lighting prefix output page
   while IFS=$'\t' read -r name lighting prefix; do
     [[ -n "${name}" ]] || continue
@@ -946,9 +946,11 @@ print(str(config.get("automaticLightingPower", False)).lower(), str(pillars).low
   else
     echo "== exercise: Shelly plug and dashboard Power button"
     PLUG_EXERCISING=true
-    if ! check "other lighting supplies ready for shared scene controls" prepare_other_supplies; then
+    if ! prepare_other_supplies; then
+      bad "other supplies ready for the exercise"
       exit 1
     fi
+    ok "other supplies ready for the exercise"
     SCENE="$(first_scene)"
     check "found the first scene button" test -n "${SCENE}"
 

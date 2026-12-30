@@ -88,9 +88,8 @@ class PowerService:
                 and state.actual is False
                 and previous is not False
                 and not self.lighting.config.automaticLightingPower
-                and not self.lighting.config.independent_cues
             ):
-                self.lighting.reset_mixers(power_cycle=True)
+                self.lighting.reset_mixers(power_cycle=True, dependent_only=True)
             self.groups.observe()
 
     def shutdown(self, name: str) -> list[HardwareCommand]:
@@ -98,11 +97,8 @@ class PowerService:
         state.barrier = str(uuid4())
         state.interlock = state.pending = True
         config = self.lighting.config
-        if config.automaticLightingPower:
-            cues = {f.name.lower() for f in config.functions} - config.independent_cues
-            stops = self.lighting.stop_cues(cues)
-        else:
-            stops = self.lighting.action("stopAll", safety_stops=True)
+        cues = {f.name.lower() for f in config.functions} | self.lighting.by_name.keys() | self.lighting.desired.keys()
+        stops = self.lighting.stop_cues(cues - config.independent_cues)
         return [*stops, PowerRelease(name, state.barrier)]
 
     def recover_shutdowns(self) -> None:
@@ -137,7 +133,7 @@ class PowerService:
         state.interlock = False
         state.barrier = None
         if device.lighting and not state.desired:
-            self.lighting.reset_mixers(power_cycle=True)
+            self.lighting.reset_mixers(power_cycle=True, dependent_only=True)
         if not state.desired and device.lighting and self.lighting.connected:
             return self.shutdown(name)
         return self.publish(name)
@@ -165,12 +161,11 @@ class PowerService:
             state.desired = False
             state.pending = state.actual is not False or state.interlock
             commands.extend(self.publish(device.name))
-        if (
-            lighting
-            and not self.lighting.config.automaticLightingPower
-            and not any(isinstance(command, PowerRelease) for command in commands)
-        ):
-            commands.extend(self.lighting.action("stopAll", safety_stops=True))
+        if lighting and not self.lighting.config.automaticLightingPower:
+            if any(isinstance(command, PowerRelease) for command in commands):
+                commands[:0] = self.lighting.stop_cues(set(self.lighting.config.independent_cues))
+            else:
+                commands.extend(self.lighting.action("stopAll", safety_stops=True))
         return commands
 
     def publish(self, name: str, release: str | None = None) -> list[HardwareCommand]:

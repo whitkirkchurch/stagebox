@@ -7,7 +7,7 @@ from stagebox.config import Configuration, DashboardConfig
 from stagebox.state import PowerCommand, PowerRelease
 
 
-def setup():
+def setup(*, automatic=True):
     controller, session, emitted = mixer_controller(dispatch=False)
     clock = FakeClock()
     controller.clock = controller.lighting.clock = clock
@@ -16,7 +16,7 @@ def setup():
     raw["zones"].append(
         {**hall, "id": "pillars", "label": "Pillars", "fixtureGroup": "Pillars", "requiresLightingPower": False}
     )
-    raw["automaticLightingPower"] = True
+    raw["automaticLightingPower"] = automatic
     controller.replace_config(Configuration(DashboardConfig.model_validate(raw), controller.config.site))
     lighting = controller.lighting
     lighting.by_name = {f.name.lower(): i for i, f in enumerate(lighting.config.functions, 1)}
@@ -127,3 +127,20 @@ def test_all_off_cancels_a_queued_start_and_stops_independent_lights():
     controller.tick()
     assert not controller.power.states["lights"].desired
     assert not any(on for _, on in commands(controller, emitted))
+
+
+def test_manual_supply_off_preserves_independent_lighting():
+    for physical in (True, False):
+        controller, session, _, emitted, report = setup(automatic=False)
+        controller.power.states["lights"].desired = True
+        report(True, 2)
+        assert controller.action(session, {"action": "startScene", "scene": "stage-full"})
+        assert controller.action(session, {"action": "startScene", "scene": "pillars-full"})
+        emitted.clear()
+        if physical:
+            report(False, 3)
+        else:
+            assert controller.action(session, {"action": "togglePower", "device": "lights"})
+        assert not controller.lighting.zone_on("stage")
+        assert controller.lighting.zone_on("pillars")
+        assert all(not cue.startswith("stagebox pillars ") or on for cue, on in commands(controller, emitted))

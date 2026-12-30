@@ -751,6 +751,7 @@ node() {
 QUICK=true
 INITIAL_OUTPUT=false
 check() { echo "$1"; shift; "$@"; }
+ok() { return 0; }
 prepare_other_supplies() { return 0; }
 first_scene() { echo 'Test scene'; }
 button_is() { return 0; }

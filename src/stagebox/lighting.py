@@ -61,14 +61,26 @@ class LightingService:
             if self.desired.get(self.scene_cue(scene).lower())
         }
 
-    def reset_mixers(self, *, power_cycle: bool = False) -> None:
+    def reset_mixers(self, *, power_cycle: bool = False, dependent_only: bool = False) -> None:
+        zones = {zone.id for zone in self.config.zones if not dependent_only or zone.requiresLightingPower}
         self.mixer_choices = {
-            scene.id: scene.defaults.copy() for scene in self.config.scenes if scene.defaults is not None
+            **(self.mixer_choices if dependent_only else {}),
+            **{
+                scene.id: scene.defaults.copy()
+                for scene in self.config.scenes
+                if scene.zone in zones and scene.defaults is not None
+            },
         }
-        self.colour_preferences = {zone.id: f"{zone.id}-{zone.defaultColour}" for zone in self.config.zones}
+        self.colour_preferences = {
+            **(self.colour_preferences if dependent_only else {}),
+            **{zone.id: f"{zone.id}-{zone.defaultColour}" for zone in self.config.zones if zone.id in zones},
+        }
         if power_cycle:
             configured = {f.name.lower() for f in self.config.functions}
-            self.desired.update(dict.fromkeys(configured | self.desired.keys() | self.by_name.keys(), False))
+            cues = configured | self.desired.keys() | self.by_name.keys()
+            if dependent_only:
+                cues -= self.config.independent_cues
+            self.desired.update(dict.fromkeys(cues, False))
 
     def cue_powered(self, cue: str | None, powered: bool) -> bool:
         return powered or (cue is not None and cue in self.config.independent_cues)
