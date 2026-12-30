@@ -3,11 +3,8 @@
 Remote desktop is disabled by default. Set `stagebox_enable_vnc: true` only on a
 trusted management network. Supply a unique virtual-desktop password if using TigerVNC.
 
-The `vnc` role configures three related ideas:
-
-1. **Pi VNC** enabled via `raspi-config`
-2. **wayvnc** on **5900** — mirrors the physical **`:0`** labwc session (what the touchscreen shows)
-3. **TigerVNC** on **5901** — optional virtual **`:1`** Openbox desktop for QLC programming
+The `vnc` role enables Pi VNC through `raspi-config`. Use wayvnc to view the
+physical touchscreen or enable TigerVNC for a separate QLC+ programming desktop.
 
 RealVNC’s X11 “service mode” is disabled on Wayland when `stagebox_vnc_disable_realvnc_x11_service: true` so it does not bind **5900** instead of wayvnc.
 

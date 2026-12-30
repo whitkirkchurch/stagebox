@@ -1,12 +1,14 @@
 # Operation modes (`stagebox-mode`)
 
-How you switch **QLC+ run/program**, **touchscreen kiosk vs desktop**, and **idle blanking** on an already-provisioned Pi. QLC+ packaging and the web API are in [qlcplus.md](qlcplus.md).
+Use `stagebox-mode` on the Pi to switch between live output and QLC+
+programming, and between the touchscreen dashboard and desktop. Set up
+[virtual VNC access](vnc.md) before using programming mode.
 
 ## Two independent axes
 
-**QLC** (where the engine runs and whether you are editing) and **screen** (what appears on the physical touchscreen) are switched separately. There is no single “show mode” shortcut.
-
-**Stagebox** (`stagebox.service`) is a system service; `stagebox-mode` does not stop it. The dashboard can stay on the panel while QLC+ runs on VNC for programming.
+The `qlc` and `screen` commands operate independently. The controller keeps
+running, so the touchscreen can show the dashboard while you program QLC+
+over VNC.
 
 ```text
                     qlc program          qlc run
@@ -24,17 +26,14 @@ screen desktop      labwc, blank paused  labwc, blank paused
 
 Installed as **`/usr/local/bin/stagebox-mode`**. Run on the Pi as the kiosk user, or over SSH (the script uses `sudo -u` / user systemd for other users). Needs `/run/user/<uid>`; the **`common`** role enables **linger** for the kiosk user.
 
-```bash
-stagebox-mode qlc program | run
-stagebox-mode screen dashboard | desktop
-```
+Run one of the commands below.
 
-| Command                | Starts / enables                                | Stops / disables                          |
-| ---------------------- | ----------------------------------------------- | ----------------------------------------- |
-| **`qlc program`**      | TigerVNC (`stagebox-vnc-virtual`), QLC+ on `:1` | Show-mode **`qlcplus5`**                  |
-| **`qlc run`**          | Show-mode **`qlcplus5`** on `:0`                | Programming QLC+, VNC `:1`                |
-| **`screen dashboard`** | **`stagebox-kiosk`**, idle blanking resumed     | —                                         |
-| **`screen desktop`**   | labwc on the panel                              | **`stagebox-kiosk`**, blanking **paused** |
+| Command                          | Starts / enables                                | Stops / disables                          |
+| -------------------------------- | ----------------------------------------------- | ----------------------------------------- |
+| `stagebox-mode qlc program`      | TigerVNC (`stagebox-vnc-virtual`), QLC+ on `:1` | Show-mode **`qlcplus5`**                  |
+| `stagebox-mode qlc run`          | Show-mode **`qlcplus5`** on `:0`                | Programming QLC+, VNC `:1`                |
+| `stagebox-mode screen dashboard` | **`stagebox-kiosk`**, idle blanking resumed     | —                                         |
+| `stagebox-mode screen desktop`   | labwc on the panel                              | **`stagebox-kiosk`**, blanking **paused** |
 
 **QLC run/program** does not pause or resume idle blanking on `:0`. Only **`screen desktop`** pauses it; **`screen dashboard`** (or kiosk start / **`sync-blanking`**) resumes it. With **`screen dashboard`** and **`qlc program`**, the touchscreen kiosk and blanking behave as in normal show mode.
 

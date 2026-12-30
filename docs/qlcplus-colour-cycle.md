@@ -1,8 +1,7 @@
 # Colour mixer and generated lighting scenes
 
 Each lighting zone has a QLC fixture group and independent brightness and colour
-layers. Stagebox uses baked QLC functions on the pinned QLC+ 5.2.2 release. Newer
-script-property APIs can replace the preset lookup later without changing zones.
+layers. Stagebox uses pre-generated QLC functions with QLC+ 5.2.2.
 
 ## Main hall mixer
 
@@ -40,13 +39,14 @@ RGB fixture whose dimmer and R/G/B channels occupy positions 0/1/2/3.
 Additional shutter/mode channels retain the workspace's fixture setup values.
 
 ```bash
-uv run --locked --group dev python scripts/generate-colour-cycle-matrix-functions.py
-uv run --locked --group dev python scripts/generate-colour-cycle-matrix-functions.py --check
+uv run --locked --group dev python scripts/generate-colour-cycle-matrix-functions.py \
+  --workspace files/qlcplus/wcc.qxw --config dashboard.json
 ```
 
-The default config is `app_dashboard_config` in the app role defaults. Use
-`--config dashboard.json` for a custom deployment, and optionally `--workspace`
-and `--fixtures`. Generate using exactly the configuration that will be installed.
+Pass the JSON representation of your site's `app_dashboard_config` as
+`dashboard.json`. Use `--fixtures` if your fixture profiles are stored elsewhere.
+Run the same command with `--check` to verify the expected functions. With no
+arguments the generator uses the public demo workspace and the app role defaults.
 The script creates dimmer-only brightness scenes, RGB-only static colour scenes,
 and 48 RGBMatrix functions per enabled mixer. Stage Half uses dimmer 127 and Full
 uses 255; both share warm White RGB `(255, 214, 153)`.
@@ -64,7 +64,7 @@ before replacing the workspace. Remove obsolete generated functions and their
 references in QLC before regenerating; they are never silently deleted.
 
 The read-only `QLC expected functions` pre-commit hook checks every expected name
-exists exactly once in the repository workspace. Missing or duplicate functions
+exists exactly once in the demo workspace. Missing or duplicate functions
 fail the commit with names and a regeneration command. It runs in CI's existing
 pre-commit job too. Runtime's Lighting controls health check compares the installed
 configuration with discovered QLC functions; missing functions return unhealthy

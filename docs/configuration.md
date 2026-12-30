@@ -21,37 +21,23 @@ and configuration containing secret references. See the
 [full site run](ansible.md#full-site-run) for how to load the Vault.
 
 The application reads `/etc/stagebox/site.json`, mode `0640`; secrets are excluded
-from public responses. There is no editor account or credential secret.
+from public responses.
 
-## Standalone bulb configuration
+## Optional devices
 
-Keep IoTorero hosts in the separate `tasmota` inventory group, with a unique
-`stagebox_tasmota_mqtt_password` per host in private inventory or Vault. The
-MQTT account is `inventory_hostname`. The dedicated playbook loads shared Wi-Fi
-settings from the site variables. The Tasmota group variables select the desired
-web and MQTT passwords from the Vault by inventory name.
-
-`tasmota_http_password` is the current admin password, defaulting to the desired
-web password. Explicitly set it empty only for a factory-reset bulb; after a
-partial run it may already be the desired password. Desired web/MQTT passwords
-must be distinct random ASCII alphanumeric strings of 16–32 characters; the
-SSID is alphanumeric, 2–32 characters, and WiFi password alphanumeric, 8–63.
-Current HTTP authentication is separate: specials are URL-encoded, with a
-32-character limit and no control characters.
-
-Masked WiFi/MQTT password reads cannot establish equality. Use
-`tasmota_rotate_passwords: true` to rotate them when SSID/broker identity is
-unchanged, then return it to `false` for no-repeat steady runs. Initial setup
-(including the HTTP address override) or SSID/broker identity drift seeds those
-secrets. This differs from unconditional secret reapplication during deployment;
-see [tasmota.md](tasmota.md) for setup, broker ordering and recovery.
+Use the [full inventory example](../inventory/hosts.yml.example) and the
+[site variables template](../inventory/group_vars/stagebox/vars.yml.example)
+as references. See [Shelly power devices](shelly.md) for managed supplies,
+[Tasmota bulbs](tasmota.md) for standalone bulb settings and credential
+rotation, and [audio commissioning](audio.md) for USB and Bluetooth audio.
 
 ## Dashboard settings
 
-Zones, brightness levels, colours, labels and styles are defined in the repository
-at `roles/app/defaults/main.yml` under `app_dashboard_config`. Ansible deploys that
-configuration to `/etc/stagebox/dashboard.json` on every run; do not edit the Pi's
-copy as a source of truth. Validate and test repository changes before deployment.
+Set `app_dashboard_config` in your local site variables to configure zones,
+brightness, colours, labels and styles. See the starter configuration in
+[the app role defaults](../roles/app/defaults/main.yml). Ansible replaces
+`/etc/stagebox/dashboard.json` on every run, so make and test changes on the
+control machine before deploying.
 See [application.md](application.md) for the schema, upgrade and rollback.
 
 Display settings remain documented in
