@@ -203,7 +203,11 @@ function controls(sections) {
       if (b.feedback !== undefined) {
         el.classList.add("stagebox-lights__btn--feedback");
         const label = element("span", "stagebox-lights__label", b.label);
-        const feedback = element("span", "stagebox-lights__feedback", b.feedback);
+        const feedback = element(
+          "span",
+          "stagebox-lights__feedback",
+          b.feedback,
+        );
         feedback.id = `stagebox-scene-feedback-${b.id}`;
         el.replaceChildren(label, feedback);
         if (b.feedback && b.enabled)
