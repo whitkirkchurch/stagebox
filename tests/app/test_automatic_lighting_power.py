@@ -144,3 +144,21 @@ def test_manual_supply_off_preserves_independent_lighting():
         assert not controller.lighting.zone_on("stage")
         assert controller.lighting.zone_on("pillars")
         assert all(not cue.startswith("stagebox pillars ") or on for cue, on in commands(controller, emitted))
+
+
+def test_stopping_last_brightness_scene_allows_idle_cutoff_with_colour_selected():
+    controller, session, clock, emitted, report = setup()
+    assert controller.action(session, {"action": "startScene", "scene": "stage-full"})
+    report(True, 2)
+    assert controller.action(session, {"action": "stopScene", "scene": "stage-full"})
+    assert not controller.lighting.zone_on("stage")
+    assert any(cue.startswith("stagebox stage colour ") for cue in controller.lighting.active)
+    clock.elapsed = 29_999
+    report(True, 3)
+    controller.tick()
+    assert controller.power.states["lights"].desired
+    clock.elapsed = 30_000
+    emitted.clear()
+    controller.tick()
+    release = next(command for command in emitted if isinstance(command, PowerRelease))
+    assert relay_commands(controller.power.publish(release.device, release.barrier)) == [False]

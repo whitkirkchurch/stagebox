@@ -210,8 +210,10 @@ class PowerService:
         config = self.lighting.config
         if not config.automaticLightingPower:
             return []
-        dependent_cues = {f.name.lower() for f in config.functions} - config.independent_cues
-        requested = dependent_cues & self.lighting.active.keys()
+        dependent_brightness = {
+            f.name.lower() for f in config.functions if f.level is not None
+        } - config.independent_cues
+        requested = dependent_brightness & self.lighting.active.keys()
         needs_supply = any(self.lighting.desired.get(cue) for cue in requested)
         if needs_supply:
             self.lighting_forced_off = False
