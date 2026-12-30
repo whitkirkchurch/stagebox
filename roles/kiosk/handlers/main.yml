@@ -21,7 +21,15 @@
     XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
   when: kiosk_boot_guard | bool
 
-- name: Restart stagebox kiosk
+# The app flushes handlers before this role runs on a first install.
+- name: Check whether the kiosk user service is installed
+  listen: Restart stagebox kiosk
+  ansible.builtin.stat:
+    path: "{{ stagebox_user_unit_dir }}/stagebox-kiosk.service"
+  register: kiosk_restart_unit
+
+- name: Restart the installed stagebox kiosk
+  listen: Restart stagebox kiosk
   ansible.builtin.systemd:
     name: stagebox-kiosk.service
     state: restarted
@@ -31,6 +39,7 @@
   become_user: "{{ stagebox_kiosk_user }}"
   environment:
     XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
+  when: kiosk_restart_unit.stat.exists
 
 - name: Reload labwc configuration
   ansible.builtin.shell: |
@@ -58,6 +67,12 @@
   environment:
     XDG_RUNTIME_DIR: "{{ stagebox_kiosk_runtime_dir }}"
 
+- name: Check whether the window stack helper is installed
+  listen: Restart qlcplus
+  ansible.builtin.stat:
+    path: /usr/local/bin/stagebox-window-stack.sh
+  register: kiosk_restack_helper
+
 - name: Restack dashboard above QLC+
   listen: Restart qlcplus
   ansible.builtin.command: /usr/local/bin/stagebox-window-stack.sh once
@@ -67,3 +82,4 @@
     DISPLAY: ":0"
     XAUTHORITY: "/home/{{ stagebox_kiosk_user }}/.Xauthority"
   changed_when: false
+  when: kiosk_restack_helper.stat.exists
