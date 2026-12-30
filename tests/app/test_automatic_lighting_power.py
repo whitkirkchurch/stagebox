@@ -174,3 +174,14 @@ def test_all_off_stops_each_zone_once_before_releasing_an_active_supply():
     stops = commands(controller, batch[:release])
     assert stops.count(("stagebox stage brightness full", 0)) == 1
     assert stops.count(("stagebox pillars brightness full", 0)) == 1
+
+
+def test_stopping_independent_brightness_also_turns_off_its_colour_output():
+    controller, session, _, emitted, _ = setup()
+    assert controller.action(session, {"action": "startScene", "scene": "pillars-full"})
+    assert any(cue.startswith("stagebox pillars colour ") for cue in controller.lighting.active)
+    emitted.clear()
+    assert controller.action(session, {"action": "stopScene", "scene": "pillars-full"})
+    assert not any(cue.startswith("stagebox pillars ") for cue in controller.lighting.active)
+    assert any(cue.startswith("stagebox pillars colour ") and not on for cue, on in commands(controller, emitted))
+    assert controller.lighting.colour_preferences["pillars"] == "pillars-white"

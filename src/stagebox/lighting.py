@@ -275,6 +275,13 @@ class LightingService:
         elif action == "stopScene":
             scene = self.config.find_scene(reference)
             stop.update(self.scene_cues(scene) if scene else (reference.strip().lower(),))
+            if scene and scene.kind == "brightness" and self.scene_cue(scene).lower() in self.config.independent_cues:
+                remaining = self.active.keys() - stop
+                if not any(
+                    f.zone == scene.zone and f.level is not None and f.name.lower() in remaining
+                    for f in self.config.functions
+                ):
+                    stop.update(f.name.lower() for f in self.config.functions if f.zone == scene.zone)
         elif action == "stopLayer":
             layers = [layer for layer in self.config.layers if layer.zone == reference]
             if not layers:

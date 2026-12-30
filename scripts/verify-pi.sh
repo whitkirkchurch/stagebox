@@ -597,6 +597,11 @@ automatic_lighting_exercise() {
     check "QLC+ is running Pillars" wait_for 20 qlc_zone_running pillars || return 1
     check "Pillars did not energize the Shelly" plug_is false || return 1
     if [[ "${QUICK}" != true ]]; then
+      local pillar_controls
+      pillar_controls="$(dashboard list "" lights)" || return 1
+      if grep -Fxq "$(printf 'enabled\tpillars colour white')" <<<"${pillar_controls}"; then
+        check "select Pillars white for PWM verification" dashboard click "pillars colour white" lights || return 1
+      fi
       check "all Tasmota bulbs report white PWM with the Shelly off" settle_bulbs white || return 1
     fi
   fi

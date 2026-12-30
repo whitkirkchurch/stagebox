@@ -255,7 +255,9 @@ class ProvisioningTests(unittest.TestCase):
                 site = json.loads(site_file.read_text())
                 expected = [override.get("stagebox_power_label", "first"), "second"]
                 self.assertEqual([d["label"] for d in site["powerDevices"]], expected)
-                dashboard = DashboardConfig.model_validate(tasks("roles/app/defaults/main.yml")["app_dashboard_config"])
+                # Individual supply buttons are shown in manual mode.
+                dashboard_config = tasks("roles/app/defaults/main.yml")["app_dashboard_config"]
+                dashboard = DashboardConfig.model_validate({**dashboard_config, "automaticLightingPower": False})
                 controller = Controller(Configuration(dashboard, SiteConfig.model_validate(site)))
                 _, session = controller.session(None)
                 buttons = [
