@@ -126,7 +126,6 @@
         tasmota_pending: []
         tasmota_settings:
           - { command: PowerOnState, value: "0" }
-          - { command: Power1, key: POWER, value: "OFF" }
           - { command: PowerRetain, value: "OFF" }
           - { command: ButtonRetain, value: "OFF" }
           - { command: SwitchRetain, value: "OFF" }
@@ -247,6 +246,31 @@
         that: tasmota_pending | length == 0
         quiet: true
 
+    # The network settings can warm-restart the bulb. Apply the live power
+    # state afterwards so that a restart cannot undo this command.
+    - name: Read bulb output after any provisioning restart
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Power1
+        tasmota_query: true
+
+    - name: Turn off bulb output if needed
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Power1 OFF
+      when: tasmota_http.json.POWER != 'OFF'
+
+    - name: Read final bulb output
+      ansible.builtin.include_tasks: http.yml
+      vars:
+        tasmota_command: Power1
+        tasmota_query: true
+
+    - name: Require bulb output to be off
+      ansible.builtin.assert:
+        that: tasmota_http.json.POWER == 'OFF'
+        quiet: true
+
     - name: Verify MQTT has connected since boot with read-only state queries
       ansible.builtin.uri:
         url: "http://{{ tasmota_address }}/cm?user=admin&password={{ tasmota_auth | urlencode }}&cmnd=State"
@@ -270,7 +294,7 @@
     - name: Explain recovery without leaking command results
       ansible.builtin.fail:
         msg: >-
-          Bulb provisioning or final verification failed. Writes are never retried automatically.
+          Bulb provisioning failed at {{ ansible_failed_task.name }}. Writes are never retried automatically.
           Check power, reserved LAN address, WiFi and broker credentials/ACLs; reconnect the control machine
           to the LAN after factory-AP setup. Inspect the bulb locally, then rerun using its current HTTP
           password (which may already be the desired WebPassword). WifiConfig 4 retries saved APs;

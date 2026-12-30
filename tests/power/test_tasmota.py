@@ -86,7 +86,11 @@ class Bulb:
         if name == "WebPassword2":
             self.password = value
             return {"WebPassword": "****"}
-        if name in ("Password3", "MqttPassword2", "Restart"):
+        if name == "Restart":
+            # Mimic the installed bulbs resuming with output on after a warm restart.
+            self.settings["Power1"] = "ON"
+            return {name: "Restarting"}
+        if name in ("Password3", "MqttPassword2"):
             return {name: "****"}
         if value:
             self.settings[name] = value
@@ -222,6 +226,8 @@ class TasmotaTests(unittest.TestCase):
         writes = [c for c in bulb.requests if c.startswith("Backlog3 ")]
         self.assertEqual(len(writes), 1)
         self.assertTrue(writes[0].endswith("; Restart 1"))
+        self.assertNotIn("Power1 OFF", writes[0])
+        self.assertGreater(bulb.requests.index("Power1 OFF"), bulb.requests.index(writes[0]))
         for value in (
             VARS["tasmota_web_password"],
             VARS["tasmota_wifi_password"],

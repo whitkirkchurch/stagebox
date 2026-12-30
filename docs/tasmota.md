@@ -79,8 +79,8 @@ the desired web password is configured. Web administration remains enabled.
 
 ## Managed settings and MQTT boundaries
 
-Provisioning establishes `PowerOnState 0` before hardware activation and leaves
-`Power1 OFF`. It reads managed settings before writing drift, then verifies them
+Provisioning establishes `PowerOnState 0` before hardware activation. It applies
+and verifies `Power1 OFF` after any provisioning restart. It reads managed settings before writing drift, then verifies them
 after restart. An already matching, OFF bulb does not need repeated configuration
 writes or a reboot; an ON bulb is deliberately turned OFF by provisioning.
 

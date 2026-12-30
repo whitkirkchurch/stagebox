@@ -70,8 +70,18 @@ def test_power_probe_requests_fresh_state_from_quiet_plugs(monkeypatch, grouped,
     ]
 
 
-@pytest.mark.parametrize("authenticated, reply", [(True, True), (False, True), (True, False)])
-def test_bulb_probe_requires_protected_http_and_fresh_broker_reply(monkeypatch, authenticated, reply):
+@pytest.mark.parametrize(
+    "protected, password_accepted, reply, error",
+    [
+        (True, True, True, None),
+        (False, True, True, "unauthenticated.*HTTP 200"),
+        (True, False, True, "authenticated.*HTTP 401, expected 200"),
+        (True, True, False, "MQTT: disconnected before receiving STATUS11"),
+    ],
+)
+def test_bulb_probe_requires_protected_http_and_fresh_broker_reply(
+    monkeypatch, protected, password_accepted, reply, error
+):
     site = SiteConfig.model_validate(
         {"mqtt": {"host": "localhost", "port": 1883, "username": "diagnostics", "password": "unused"}}
     )
@@ -83,13 +93,15 @@ def test_bulb_probe_requires_protected_http_and_fresh_broker_reply(monkeypatch, 
         assert request.headers["Referer"] == "http://10.0.0.31/"
         command = request.url.params["cmnd"]
         if "password" not in request.url.params:
-            return httpx.Response(401 if authenticated else 200)
+            return httpx.Response(401 if protected else 200)
         assert request.url.params["password"] == password
+        if not password_accepted:
+            return httpx.Response(401)
         return httpx.Response(200, json={command: "OFF" if command == "SetOption65" else f"bulb/{name}"})
 
     class Bulb:
         def __init__(self, *args, **kwargs):
-            assert authenticated
+            assert protected and password_accepted
 
         async def __aenter__(self):
             return self
@@ -117,8 +129,9 @@ def test_bulb_probe_requires_protected_http_and_fresh_broker_reply(monkeypatch, 
     )
     monkeypatch.setattr("stagebox.probe.aiomqtt.Client", Bulb)
     operation = tasmota(site, name, "10.0.0.31", password)
-    if authenticated and reply:
+    if error is None:
         asyncio.run(operation)
     else:
-        with pytest.raises(ValueError if not authenticated else OSError):
+        with pytest.raises(ValueError, match=error) as failure:
             asyncio.run(operation)
+        assert password not in str(failure.value)

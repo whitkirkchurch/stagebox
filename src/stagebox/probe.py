@@ -74,28 +74,50 @@ async def tasmota(site: SiteConfig, name: str, address: str, password: str) -> N
     url = f"http://{IPv4Address(address)}"
     topic = f"bulb/{name}"
     async with httpx.AsyncClient(timeout=5, trust_env=False, headers={"Referer": f"{url}/"}) as http:
-        response = await http.get(f"{url}/cm", params={"cmnd": "SetOption65"})
-        if response.status_code != 401:
-            raise ValueError("Bulb HTTP did not reject an unauthenticated request")
+
+        async def query(command: str, *, authenticated: bool) -> httpx.Response:
+            params = {"cmnd": command}
+            if authenticated:
+                params.update(user="admin", password=password)
+            phase = f"{command} ({'authenticated' if authenticated else 'unauthenticated'})"
+            try:
+                response = await http.get(f"{url}/cm", params=params)
+            except httpx.HTTPError as exc:
+                raise ValueError(f"{phase}: HTTP request failed ({type(exc).__name__})") from None
+            expected_status = 200 if authenticated else 401
+            if response.status_code != expected_status:
+                raise ValueError(f"{phase}: HTTP {response.status_code}, expected {expected_status}")
+            return response
+
+        await query("SetOption65", authenticated=False)
         for command, expected in (("SetOption65", "OFF"), ("Topic", topic)):
-            response = await http.get(f"{url}/cm", params={"cmnd": command, "user": "admin", "password": password})
-            report = response.json()
-            if response.status_code != 200 or not isinstance(report, dict) or report.get(command) != expected:
-                raise ValueError("Bulb HTTP settings did not match inventory")
+            response = await query(command, authenticated=True)
+            try:
+                report = response.json()
+            except ValueError:
+                raise ValueError(f"{command}: authenticated HTTP response was not JSON") from None
+            if not isinstance(report, dict) or report.get(command) != expected:
+                raise ValueError(f"{command}: expected {expected}")
 
     mqtt = site.mqtt
-    async with aiomqtt.Client(mqtt.host, mqtt.port, username=mqtt.username, password=mqtt.password) as client:
-        await client.subscribe(f"stat/{topic}/STATUS11")
-        await client.publish(f"cmnd/{topic}/Status", "11", retain=False)
-        async for message in client.messages:
-            if not message.retain and isinstance(message.payload, bytes):
-                try:
-                    report = json.loads(message.payload)
-                except ValueError:
-                    continue
-                if isinstance(report, dict) and isinstance(report.get("StatusSTS"), dict):
-                    return
-    raise OSError("MQTT connection closed before bulb replied")
+    try:
+        async with asyncio.timeout(10):
+            async with aiomqtt.Client(mqtt.host, mqtt.port, username=mqtt.username, password=mqtt.password) as client:
+                await client.subscribe(f"stat/{topic}/STATUS11")
+                await client.publish(f"cmnd/{topic}/Status", "11", retain=False)
+                async for message in client.messages:
+                    if not message.retain and isinstance(message.payload, bytes):
+                        try:
+                            report = json.loads(message.payload)
+                        except ValueError:
+                            continue
+                        if isinstance(report, dict) and isinstance(report.get("StatusSTS"), dict):
+                            return
+    except TimeoutError:
+        raise ValueError("MQTT: no fresh STATUS11 reply within 10 seconds") from None
+    except (OSError, aiomqtt.MqttError) as exc:
+        raise ValueError(f"MQTT: broker request failed ({type(exc).__name__})") from None
+    raise ValueError("MQTT: disconnected before receiving STATUS11")
 
 
 def main() -> None:
@@ -115,9 +137,16 @@ def main() -> None:
         else:
             try:
                 target = json.load(sys.stdin)
-                await asyncio.wait_for(tasmota(site, target["name"], target["address"], target["password"]), 20)
-            except (OSError, ValueError, KeyError, TypeError, httpx.HTTPError, aiomqtt.MqttError):
-                raise SystemExit("Bulb HTTP or MQTT verification failed") from None
+                name, address, password = (target[key] for key in ("name", "address", "password"))
+                if not all(isinstance(value, str) for value in (name, address, password)):
+                    raise TypeError
+                IPv4Address(address)
+            except (ValueError, KeyError, TypeError):
+                raise SystemExit("Invalid Tasmota verification input") from None
+            try:
+                await tasmota(site, name, address, password)
+            except ValueError as exc:
+                raise SystemExit(str(exc)) from None
 
     asyncio.run(execute())
 
