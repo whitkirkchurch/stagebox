@@ -96,9 +96,16 @@ for (const mode of ["update", "disconnect", "restart"]) {
         await response;
         await settled(w);
         const current =
-          mode === "restart"
-            ? page.getByRole("heading", { name: "Home", exact: true })
-            : cancel;
+          mode === "update"
+            ? cancel
+            : page.getByRole("heading", {
+                name: mode === "restart" ? "Home" : "Sound",
+                exact: true,
+              });
+        if (mode === "disconnect") {
+          assert.equal(await cancel.count(), 0);
+          assert.ok(await current.evaluate((el) => el === document.activeElement));
+        }
         assert.ok(await current.isVisible());
       } finally {
         release();

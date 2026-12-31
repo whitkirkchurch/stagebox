@@ -719,8 +719,13 @@ def test_saved_phone_can_authorize_audio_while_connect_prepares_the_radio():
 
         backend.pairing = open_radio
         assert service.action("bluetoothConnect")
+        # The queued action still has to clear the old pairing state.
+        with pytest.raises(PermissionError):
+            service.authorize(phone, None)
         await asyncio.gather(*service.tasks)
         backend.items = [replace(phone, connected=True)]
+        # A successful connection takes precedence over an expired reservation.
+        service.reserved_until = time.monotonic() - 1
         await service.refresh()
         assert service.device == backend.items[0]
         assert service.deadline is None

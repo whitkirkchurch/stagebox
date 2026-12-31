@@ -26,6 +26,18 @@ from stagebox_render import first_host, host_variables, render
 class BluetoothDeploymentTests(unittest.TestCase):
     run_play = provisioning.ProvisioningTests.run_play
 
+    def test_repairing_uses_the_stagebox_agent_and_restarts_bluez(self):
+        policy = next(
+            task
+            for task in tasks("roles/app/tasks/bluetooth.yml")
+            if task.get("community.general.ini_file", {}).get("option") == "JustWorksRepairing"
+        )
+        self.assertEqual(policy["community.general.ini_file"]["section"], "General")
+        self.assertEqual(policy["community.general.ini_file"]["value"], "confirm")
+        self.assertEqual(policy["when"], "app_bluetooth_enabled | bool")
+        handler = next(task for task in tasks("roles/app/handlers/main.yml") if task["name"] == policy["notify"])
+        self.assertEqual(handler["ansible.builtin.systemd"], {"name": "bluetooth", "state": "restarted"})
+
     def test_bluetooth_requires_commissioned_audio_and_bounded_pairing(self):
         defaults = yaml.safe_load((REPO / "roles/app/defaults/main.yml").read_text())
         variables = {k: v for k, v in defaults.items() if k.startswith("app_bluetooth_")}

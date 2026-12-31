@@ -99,7 +99,6 @@ class BluetoothService:
         if not self.can_action(action):
             return False
         self.busy = True
-        self.opening_pairing = action == "bluetoothConnect"
         self.message = (
             "Preparing pairing…"
             if action == "bluetoothConnect"
@@ -127,6 +126,7 @@ class BluetoothService:
                     return
                 await self.close_pairing()
                 if action == "bluetoothConnect":
+                    self.opening_pairing = True
                     if self.shutdown_requested or not self.can_connect():
                         self.message = "Audio is unavailable. Check sound power and try again."
                         return
@@ -225,11 +225,14 @@ class BluetoothService:
             self.shutdown_requested = True
             await self._shutdown_devices(devices)
             return
+        candidate = self.candidate
         # A failed saved-phone profile must not monopolise an open pairing window.
         if (
             self.reserved_until
             and time.monotonic() >= self.reserved_until
-            and (self.deadline is None or (self.candidate and self.candidate.paired))
+            and candidate is not None
+            and (self.deadline is None or candidate.paired)
+            and not any(device.path == candidate.path and device.connected for device in devices)
         ):
             self.candidate = None
             self.reserved_until = None

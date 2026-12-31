@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import AxeBuilder from "@axe-core/playwright";
+import { api, check, settled } from "./fixture.mjs";
+
+// A native modal intentionally hides the Sound page controls from accessibility queries.
+for (const viewport of [
+  { width: 720, height: 1280 },
+  { width: 320, height: 480 },
+]) {
+  check(
+    `Bluetooth pairing accessibility at ${viewport.width}px`,
+    { name: "Sound", sound: true },
+    async (page, w) => {
+      await api({ bluetooth: { setup: true, on: true } });
+      await settled(w);
+      await page.getByRole("button", { name: "Connect device", exact: true }).click();
+      const dialog = page.getByRole("dialog", { name: "Pairing mode" });
+      await dialog.waitFor();
+      const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
+      assert.ok(await cancel.evaluate((el) => el === document.activeElement));
+      const panel = await dialog.boundingBox();
+      const target = await cancel.boundingBox();
+      assert.ok(panel && panel.x >= 0 && panel.x + panel.width <= viewport.width);
+      assert.ok(target && target.width >= 44 && target.height >= 44);
+      assert.ok(target.y >= 0 && target.y + target.height <= viewport.height);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      assert.deepEqual(violations.map(({ id }) => id), []);
+      await page.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+      const connect = page.getByRole("button", { name: "Connect device", exact: true });
+      assert.ok(await connect.evaluate((el) => el === document.activeElement));
+    },
+    viewport,
+  );
+}

@@ -348,11 +348,34 @@ function bluetooth() {
   const status = element("p", "stagebox-bluetooth__status");
   status.setAttribute("role", "status");
   root.append(status);
-  if (!bt.available) status.textContent = "Bluetooth is unavailable.";
+  const warning = [
+    ["Bluetooth action failed", "Bluetooth action failed. Please try again."],
+    [
+      "Bluetooth cleanup failed",
+      "Could not disconnect the device. Sound is muted while we retry.",
+    ],
+    [
+      "Bluetooth audio unavailable",
+      "Bluetooth audio is unavailable. Please try again.",
+    ],
+  ].find(([prefix]) => bt.message.startsWith(prefix))?.[1];
+  if (warning) {
+    status.textContent = warning;
+    if (bt.device)
+      root.append(element("p", "", "Connected to " + phoneName(bt.device)));
+  } else if (!bt.available) status.textContent = "Bluetooth is unavailable.";
   else if (bt.busy) status.textContent = "Please wait…";
-  else if (bt.device)
+  else if (bt.device) {
     status.textContent = "Connected to " + phoneName(bt.device);
-  else if (!bt.connectable)
+    if (!bt.audioReady)
+      root.append(
+        element(
+          "p",
+          "",
+          bt.connectable ? "Waiting for audio…" : "Sound is unavailable.",
+        ),
+      );
+  } else if (!bt.connectable)
     status.textContent = bt.powerReady
       ? "The sound output is not ready. Please wait and try again."
       : "Turn sound power on and wait for it to be ready before connecting a device.";
@@ -363,8 +386,6 @@ function bluetooth() {
     bt.message.includes("timed out")
   )
     status.textContent = bt.message;
-  else if (bt.message.includes("failed"))
-    status.textContent = "Bluetooth connection failed. Please try again.";
   else if (bt.remembered)
     status.textContent =
       "Paired before? Select “" +
@@ -726,6 +747,7 @@ function disconnected() {
   const focusedButton =
     app.contains(document.activeElement) &&
     document.activeElement.tagName === "BUTTON";
+  main.querySelector(".stagebox-pairing[open]")?.close();
   for (const el of app.querySelectorAll("button")) el.disabled = true;
   if (focusedButton) focusPage(true);
   signature = undefined;
