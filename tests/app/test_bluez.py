@@ -469,3 +469,38 @@ def test_phone_cancellation_closes_current_window_and_clears_connecting_feedback
         await service.stop()
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize(
+    "member, signature, extra", [("RequestAuthorization", "o", []), ("RequestConfirmation", "ou", [1])]
+)
+def test_saved_phone_can_replace_its_bond_only_in_the_current_pairing_window(member, signature, extra):
+    from test_bluetooth import ready
+
+    async def exercise():
+        service, radio = await ready()
+        phone = replace(PHONE, connected=False)
+        radio.items = [phone]
+        agent = BlueZ(service, "hci0", service.name)
+        agent.bus = Bus()
+        agent.devices = radio.devices
+        pairing = request(member, [phone.path, *extra], signature)
+        window = service.pairing_id
+
+        await agent.respond(pairing, "expired-window")
+        assert agent.bus.sent[-1].error_name == "org.bluez.Error.Rejected"
+        await agent.respond(pairing, window)
+        assert agent.bus.sent[-1].message_type == MessageType.METHOD_RETURN
+        assert service.candidate == phone
+
+        await service.close_pairing()
+        await agent.respond(pairing, None)
+        assert agent.bus.sent[-1].error_name == "org.bluez.Error.Rejected"
+        assert radio.items == [phone]
+
+        audio = request("AuthorizeService", [phone.path, "0000110d-0000-1000-8000-00805f9b34fb"], "os")
+        await agent.respond(audio, None)
+        assert agent.bus.sent[-1].message_type == MessageType.METHOD_RETURN
+        await service.stop()
+
+    asyncio.run(exercise())

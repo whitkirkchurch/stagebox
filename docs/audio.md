@@ -198,6 +198,13 @@ and deletes every Pi-side bond. It is rejected outside an authorized Maintenance
 cannot remove the corresponding entry from a phone's My Devices list; users must forget it there
 if they want that saved entry removed too.
 
+If someone forgets the receiver on their phone, open **Connect device** and pair again
+from the phone. BlueZ asks Stagebox to authorize replacement of the old bond during
+that window. Stagebox accepts the first eligible request without a kiosk prompt.
+Use **Forget all devices** in Maintenance only if all saved pairings need clearing.
+Changing the BlueZ re-pairing policy restarts the Bluetooth service and interrupts
+any active Bluetooth audio.
+
 Audio-profile authorization reserves the first bonded phone even if BlueZ has not yet marked
 it connected. The allowlist includes BlueZ's Advanced Audio Distribution authorization UUID
 (`0000110d-…`), as well as Audio Source/Sink and AVRCP. The radio advertises Audio Sink (`0000110b-…`);

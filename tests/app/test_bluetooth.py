@@ -665,16 +665,65 @@ def test_forget_all_requires_an_authorized_maintenance_page():
     assert actions == ["bluetoothForgetAll"]
 
 
-def test_failed_saved_phone_connection_cannot_reserve_receiver_indefinitely():
+@pytest.mark.parametrize("pairing", [False, True])
+def test_failed_saved_phone_connection_cannot_reserve_receiver_indefinitely(pairing):
     async def exercise():
-        service = BluetoothService(lambda: None)
-        service.backend = Backend()
-        service.backend.items = [replace(PHONE, paired=True), replace(OTHER, paired=True)]
-        service.authorize(service.backend.items[0], None)
+        service, backend = await ready() if pairing else (BluetoothService(lambda: None), Backend())
+        service.backend = backend
+        backend.items = [replace(PHONE, paired=True), replace(OTHER, paired=True)]
+        service.authorize(backend.items[0], service.pairing_id)
         service.reserved_until = time.monotonic() - 1
         await service.refresh()
-        service.authorize(service.backend.items[1], None)
+        service.authorize(backend.items[1], service.pairing_id)
         assert service.candidate.path == OTHER.path
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+def test_cancel_waiting_for_poll_does_not_disconnect_a_reconnected_phone():
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        backend.items = [phone]
+        async with service.lock:
+            assert service.action("bluetoothCancel")
+            await service.refresh()
+        await asyncio.gather(*service.tasks)
+        assert not service.action("bluetoothCancel")
+        assert service.device == phone
+        assert backend.events == []
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+def test_saved_phone_can_authorize_audio_while_connect_prepares_the_radio():
+    async def exercise():
+        service = BluetoothService(lambda: None)
+        backend = Backend()
+        service.backend = backend
+        phone = replace(PHONE, paired=True)
+        backend.items = [phone]
+        pairing = backend.pairing
+
+        async def open_radio(enabled):
+            await pairing(enabled)
+            if enabled:
+                with pytest.raises(PermissionError):
+                    service.authorize(OTHER, None)
+                service.authorize(phone, None)
+                with pytest.raises(PermissionError):
+                    service.authorize(replace(OTHER, paired=True), None)
+
+        backend.pairing = open_radio
+        assert service.action("bluetoothConnect")
+        await asyncio.gather(*service.tasks)
+        backend.items = [replace(phone, connected=True)]
+        await service.refresh()
+        assert service.device == backend.items[0]
+        assert service.deadline is None
+        assert backend.events == []
         await service.stop()
 
     asyncio.run(exercise())

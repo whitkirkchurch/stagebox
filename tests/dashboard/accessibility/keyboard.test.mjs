@@ -70,7 +70,7 @@ for (const mode of ["update", "disconnect", "restart"]) {
         await tabTo(page, "Connect device");
         await page.keyboard.press("Space");
         const cancel = page.getByRole("button", {
-          name: "Cancel pairing",
+          name: "Cancel",
           exact: true,
         });
         await cancel.waitFor();

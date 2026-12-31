@@ -10,15 +10,15 @@ Feature: Touchscreen Bluetooth audio receiver
   Scenario: Open pairing from Sound with clear touchscreen feedback
     Given Sound has a configured Pi Bluetooth receiver
     When I tap Connect device
-    Then pairing mode names Whitkirk Community Centre and shows a countdown and Cancel pairing
+    Then a pairing dialog names Whitkirk Community Centre with instructions, a countdown and only Cancel
     And Connect device is disabled until pairing finishes
 
   @bluetooth_002
   Scenario: Automatically pair the first phone without a PIN or success modal
     Given a phone requests pairing in an open window
-    Then the phone name and address appear without a PIN keypad or confirmation button
+    Then the phone name appears without an address, a PIN keypad or confirmation button
     When the phone completes pairing without touchscreen confirmation
-    Then the connected phone is identified by name and address
+    Then the connected phone is identified by name without its address
     And Connect device becomes Disconnect device and pairing mode closes without a modal
 
   @bluetooth_003
@@ -52,7 +52,7 @@ Feature: Touchscreen Bluetooth audio receiver
     When the phone loses its connection
     Then the receiver has no active phone and still remembers its bond
     When that saved phone reconnects while the receiver is free
-    Then the connected phone is identified by name and address
+    Then the connected phone is identified by name without its address
 
   @bluetooth_007
   Scenario: BlueZ confirmation is handled automatically during the pairing window

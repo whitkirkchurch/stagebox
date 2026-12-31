@@ -194,9 +194,9 @@ class BlueZ:
                         # window; new bonding requests still use their arrival epoch.
                         self.service.authorize(device, self.service.pairing_id)
                 elif member in ("RequestConfirmation", "RequestAuthorization"):
-                    self.service.authorize(device, pairing_id)
+                    self.service.authorize_pairing(device, pairing_id)
                 elif member in ("RequestPinCode", "RequestPasskey", "DisplayPasskey", "DisplayPinCode"):
-                    self.service.authorize(device, pairing_id)
+                    self.service.authorize_pairing(device, pairing_id)
                     async with self.service.lock:
                         if self.service.pairing_id == pairing_id:
                             await self.service.close_pairing()

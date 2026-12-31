@@ -296,73 +296,88 @@ function serviceBlind(content, service, message) {
   return root;
 }
 
+function phoneName(device) {
+  // BlueZ can supply the hardware address as the alias.
+  return device.name &&
+    !/^(?:[0-9a-f]{2}[:-]){5}[0-9a-f]{2}$/i.test(device.name)
+    ? device.name
+    : "your device";
+}
+
+function pairingDialog(bt) {
+  const dialog = element("dialog", "stagebox-pairing");
+  const title = element("h2", "stagebox-section__title", "Pairing mode");
+  title.id = "pairing-title";
+  dialog.setAttribute("aria-labelledby", title.id);
+  const instructions = element("div");
+  instructions.id = "pairing-instructions";
+  dialog.setAttribute("aria-describedby", instructions.id);
+  instructions.append(
+    element("p", "", "Open Bluetooth settings on your device and select"),
+    element("strong", "", bt.name),
+    element("p", "", "Tap Pair if prompted. No PIN is needed."),
+  );
+  const progress = element("p");
+  progress.setAttribute("role", "status");
+  if (bt.candidate)
+    progress.textContent = "Connecting to " + phoneName(bt.candidate) + "…";
+  const cancel = button("Cancel", { action: "bluetoothCancel" });
+  cancel.disabled = !bt.actions.bluetoothCancel;
+  dialog.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    cancel.click();
+  });
+  dialog.append(
+    title,
+    instructions,
+    progress,
+    element(
+      "p",
+      "stagebox-bluetooth__countdown",
+      bt.remaining + " seconds remaining",
+    ),
+    cancel,
+  );
+  return dialog;
+}
+
 function bluetooth() {
   const bt = state.bluetooth;
   const root = section("Bluetooth");
   root.classList.add("stagebox-bluetooth");
-  const status = element("p", "stagebox-bluetooth__status", bt.message);
+  const status = element("p", "stagebox-bluetooth__status");
   status.setAttribute("role", "status");
   root.append(status);
-  if (bt.available && !bt.device && !bt.pairing && !bt.connectable)
+  if (!bt.available) status.textContent = "Bluetooth is unavailable.";
+  else if (bt.busy) status.textContent = "Please wait…";
+  else if (bt.device)
+    status.textContent = "Connected to " + phoneName(bt.device);
+  else if (!bt.connectable)
     status.textContent = bt.powerReady
-      ? "The sound output is not ready. Use an audio test in Maintenance to check it."
+      ? "The sound output is not ready. Please wait and try again."
       : "Turn sound power on and wait for it to be ready before connecting a device.";
-  if (bt.device) {
-    root.append(
-      element("p", "", "Connected to: " + bt.device.name),
-      element("p", "", bt.device.address),
-      element(
-        "p",
-        "",
-        bt.device.connected
-          ? bt.audioReady
-            ? "Audio ready"
-            : "Connected — waiting for audio"
-          : "Not connected",
-      ),
-    );
-  }
-  if (bt.pairing)
-    root.append(
-      element(
-        "p",
-        "stagebox-bluetooth__countdown",
-        "Pairing mode: find “" +
-          bt.name +
-          "” on your device. " +
-          bt.remaining +
-          " seconds remaining.",
-      ),
-    );
-  if (bt.candidate && !bt.device) {
-    root.append(
-      element(
-        "p",
-        "",
-        "Connecting to: " +
-          bt.candidate.name +
-          " (" +
-          bt.candidate.address +
-          ")",
-      ),
-    );
-  }
-  if (!bt.device && bt.remembered) {
-    root.append(
-      element("p", "", "Saved phones can reconnect when the receiver is free."),
-    );
-  }
+  else if (bt.candidate)
+    status.textContent = "Connecting to " + phoneName(bt.candidate) + "…";
+  else if (
+    bt.message.includes("requires a PIN") ||
+    bt.message.includes("timed out")
+  )
+    status.textContent = bt.message;
+  else if (bt.message.includes("failed"))
+    status.textContent = "Bluetooth connection failed. Please try again.";
+  else if (bt.remembered)
+    status.textContent =
+      "Paired before? Select “" +
+      bt.name +
+      "” in your Bluetooth settings to reconnect.";
+  else status.textContent = "Tap Connect device to pair your phone.";
   const connect = button(bt.device ? "Disconnect device" : "Connect device", {
     action: bt.device ? "bluetoothDisconnect" : "bluetoothConnect",
   });
   connect.disabled =
     !bt.actions[bt.device ? "bluetoothDisconnect" : "bluetoothConnect"];
   root.append(connect);
-  if (bt.pairing) {
-    const cancel = button("Cancel pairing", { action: "bluetoothCancel" });
-    cancel.disabled = !bt.actions.bluetoothCancel;
-    root.append(cancel);
-  }
+  if (bt.pairing && state.availability.sound) root.append(pairingDialog(bt));
   return root;
 }
 
@@ -644,12 +659,7 @@ function render(next) {
   ]);
   const countdown = main.querySelector(".stagebox-bluetooth__countdown");
   if (countdown && state.bluetooth.pairing)
-    countdown.textContent =
-      "Pairing mode: find “" +
-      state.bluetooth.name +
-      "” on your device. " +
-      state.bluetooth.remaining +
-      " seconds remaining.";
+    countdown.textContent = state.bluetooth.remaining + " seconds remaining.";
   if (signature === nextSignature) return;
   signature = nextSignature;
   const pages = {
@@ -674,10 +684,20 @@ function render(next) {
   const backButtons = [...content.querySelectorAll(".stagebox-button--back")];
   const back = backButtons.find((el) => !el.closest("[inert]"));
   for (const el of backButtons) el.remove();
+  const wasPairing = main.querySelector(".stagebox-pairing") !== null;
   main.replaceChildren(content);
   navigation.replaceChildren(...(back ? [back] : []));
   navigation.hidden = !back;
   if (shield) return;
+  const dialog = main.querySelector(".stagebox-pairing");
+  if (dialog) {
+    dialog.showModal();
+    return;
+  }
+  if (wasPairing && !pageChanged && state.availability.sound) {
+    main.querySelector(".stagebox-bluetooth button:enabled")?.focus();
+    if (main.contains(document.activeElement)) return;
+  }
   if (!pageChanged && focused) {
     const control = focusedIntent
       ? [...app.querySelectorAll("button")].find(

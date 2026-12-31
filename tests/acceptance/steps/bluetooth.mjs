@@ -6,7 +6,7 @@ const setup = async (w, on = true) => {
   await settled(w);
 };
 const bt = async (body) => api({ bluetooth: body });
-const waitPairing = (w) => w.page.getByRole('button', { name: 'Cancel pairing', exact: true }).waitFor();
+const waitPairing = (w) => w.page.getByRole('button', { name: 'Cancel', exact: true }).waitFor();
 const pairing = async (w) => { await setup(w); await click(w, 'Connect device'); await waitPairing(w); };
 const pair = async (w, on = true) => {
   await setup(w, on);
@@ -20,13 +20,13 @@ const pair = async (w, on = true) => {
 };
 const identified = async (w) => {
   assert.match(await w.page.locator('.stagebox-bluetooth').innerText(), /Alice’s phone/);
-  assert.match(await w.page.locator('.stagebox-bluetooth').innerText(), /AA:00:00:00:00:01/);
+  assert.doesNotMatch(await w.page.locator('.stagebox-bluetooth').innerText(), /AA:00:00:00:00:01/);
 };
 const ended = async (w) => {
   await settled(w);
   await w.page.getByRole('button', { name: 'Connect device', exact: true, disabled: false }).waitFor();
   assert.equal(await w.page.getByRole('button', { name: 'Connect device', exact: true }).isEnabled(), true);
-  assert.equal(await w.page.getByRole('button', { name: 'Cancel pairing', exact: true }).count(), 0);
+  assert.equal(await w.page.getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
   const data = await bt({});
   assert.equal(data.bluetoothResult.bluetooth.device, null);
   assert.equal(data.bluetoothResult.bluetooth.pairing, false);
@@ -63,10 +63,14 @@ const disconnected = async () => {
   assert.equal(hardware(data, 'bluetooth-hardware').some(m => m.event === 'forget'), false);
 };
 scenario('bluetooth_001', [(w) => setup(w), async (w) => { await click(w, 'Connect device'); await waitPairing(w); }, async (w) => {
-  const text = await w.page.locator('.stagebox-bluetooth').innerText();
+  const dialog = w.page.getByRole('dialog', { name: 'Pairing mode' });
+  const text = await dialog.innerText();
+  assert.match(text, /Bluetooth settings/);
+  assert.deepEqual(await dialog.getByRole('button').allTextContents(), ['Cancel']);
+  assert.ok(await dialog.evaluate(el => el.matches(':modal') && el.contains(document.activeElement)));
   assert.match(text, /Pairing mode/); assert.match(text, /Whitkirk Community Centre/); assert.match(text, /seconds remaining/);
-  assert.ok(await w.page.getByRole('button', { name: 'Cancel pairing', exact: true }).isVisible());
-}, async (w) => assert.equal(await w.page.getByRole('button', { name: 'Connect device', exact: true }).isDisabled(), true)]);
+  assert.ok(await w.page.getByRole('button', { name: 'Cancel', exact: true }).isVisible());
+}, async (w) => assert.equal(await w.page.getByRole('button', { name: 'Connect device', exact: true, includeHidden: true }).isDisabled(), true)]);
 const noPin = async (w) => {
   assert.equal(await w.page.getByLabel('Bluetooth PIN').count(), 0);
   assert.equal(await w.page.getByRole('button', { name: 'PIN matches', exact: true }).count(), 0);
@@ -79,7 +83,7 @@ scenario('bluetooth_002', [async (w) => {
 }, identified, async (w) => {
   assert.ok(await w.page.getByRole('button', { name: 'Disconnect device', exact: true }).isEnabled());
   assert.equal(await w.page.getByRole('button', { name: 'Connect device', exact: true }).count(), 0);
-  assert.equal(await w.page.getByRole('button', { name: 'Cancel pairing', exact: true }).count(), 0);
+  assert.equal(await w.page.getByRole('button', { name: 'Cancel', exact: true }).count(), 0);
   assert.equal(await w.page.getByRole('dialog').count(), 0);
   await noPin(w);
 }]);
@@ -92,7 +96,7 @@ scenario('bluetooth_003', [(w) => setup(w), async (w) => {
 scenario('bluetooth_004', [(w) => setup(w), async (w, end) => {
   await click(w, 'Connect device');
   await waitPairing(w);
-  if (end === 'the operator cancels') await click(w, 'Cancel pairing');
+  if (end === 'the operator cancels') await click(w, 'Cancel');
   else await bt({ expire: true });
 }, ended]);
 scenario('bluetooth_005', [(w) => pair(w), () => bt({ second: true }), async (w) => {

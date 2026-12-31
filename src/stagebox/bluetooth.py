@@ -1,6 +1,7 @@
 """One-device Bluetooth receiver with an operator-opened, bounded pairing window."""
 
 import asyncio
+import logging
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
@@ -8,6 +9,8 @@ from typing import Protocol
 from uuid import uuid4
 
 from stagebox.config import BLUETOOTH_NAME
+
+logger = logging.getLogger(__name__)
 
 
 @dataclass
@@ -56,6 +59,7 @@ class BluetoothService:
         self.pairing_id: str | None = None
         self.message = "Bluetooth is not configured."
         self.busy = False
+        self.opening_pairing = False
         self.shutdown_requested = False
         self.audio_ready = False
         self.tasks: set[asyncio.Task[None]] = set()
@@ -83,6 +87,8 @@ class BluetoothService:
             return False
         if self.busy or action not in self.actions:
             return False
+        if action == "bluetoothCancel":
+            return self.deadline is not None
         if action == "bluetoothConnect" and (self.device or self.deadline):
             return False
         if action == "bluetoothConnect" and not self.can_connect():
@@ -93,11 +99,14 @@ class BluetoothService:
         if not self.can_action(action):
             return False
         self.busy = True
+        self.opening_pairing = action == "bluetoothConnect"
         self.message = (
             "Preparing pairing…"
             if action == "bluetoothConnect"
             else "Forgetting all devices…"
             if action == "bluetoothForgetAll"
+            else "Cancelling pairing…"
+            if action == "bluetoothCancel"
             else "Disconnecting device…"
         )
         self.changed()
@@ -110,6 +119,12 @@ class BluetoothService:
         assert self.backend is not None
         try:
             async with self.lock:
+                # A poll may have completed a saved connection while Cancel waited for the lock.
+                if action == "bluetoothCancel":
+                    if self.deadline is not None:
+                        await self.close_pairing()
+                        self.message = "Pairing cancelled."
+                    return
                 await self.close_pairing()
                 if action == "bluetoothConnect":
                     if self.shutdown_requested or not self.can_connect():
@@ -121,7 +136,7 @@ class BluetoothService:
                         self.message = "Audio is unavailable. Check sound power and try again."
                         return
                     if self.device:
-                        self.message = "Disconnect the connected device before connecting another."
+                        self.message = "Connected. Waiting for audio."
                         return
                     await self.backend.pairing(True)
                     if self.shutdown_requested or not self.can_connect():
@@ -140,19 +155,17 @@ class BluetoothService:
                     self.remembered = 0
                     self.audio_ready = False
                     self.message = "All devices disconnected and forgotten."
-                else:
+                elif action == "bluetoothDisconnect":
                     if self.device:
+                        logger.info("Bluetooth disconnect requested on dashboard")
                         await self.backend.disconnect(self.device)
                         self.device = None
                     self.audio_ready = False
-                    self.message = (
-                        "Device disconnected. Saved phones can reconnect."
-                        if action == "bluetoothDisconnect"
-                        else "Pairing cancelled."
-                    )
+                    self.message = "Device disconnected. Saved phones can reconnect."
         except (OSError, TimeoutError):
             self.message = "Bluetooth action failed. Check the Pi’s Bluetooth radio and try again."
         finally:
+            self.opening_pairing = False
             self.busy = False
             self.changed()
 
@@ -170,11 +183,18 @@ class BluetoothService:
                 if current is not None and not current.paired and not self.shutdown_requested:
                     await self.backend.remove(current)
 
+    def authorize_pairing(self, device: Device, pairing_id: str | None) -> None:
+        # BlueZ also uses the pairing agent when a saved phone asks to replace its bond.
+        if self.device or self.deadline is None or time.monotonic() >= self.deadline or pairing_id is None:
+            raise PermissionError("Pairing is not open")
+        self.authorize(device, pairing_id)
+
     def authorize(self, device: Device, pairing_id: str | None) -> None:
         # A reservation is made before any await: competing phones cannot both pair.
         if (
             self.shutdown_requested
-            or self.busy
+            # A saved phone may request audio while Connect device is preparing the radio.
+            or (self.busy and not (self.opening_pairing and device.paired))
             or not self.can_connect()
             or (self.device and self.device.path != device.path)
             or pairing_id != self.pairing_id
@@ -205,9 +225,15 @@ class BluetoothService:
             self.shutdown_requested = True
             await self._shutdown_devices(devices)
             return
-        if self.deadline is None and self.reserved_until and time.monotonic() >= self.reserved_until:
+        # A failed saved-phone profile must not monopolise an open pairing window.
+        if (
+            self.reserved_until
+            and time.monotonic() >= self.reserved_until
+            and (self.deadline is None or (self.candidate and self.candidate.paired))
+        ):
             self.candidate = None
             self.reserved_until = None
+            self.message = "Connection timed out. Please try again."
         self.remembered = sum(d.paired for d in devices)
         # Trusted devices bypass Agent1 service authorization. Keep their bonds but
         # require the agent's free-receiver check before another audio connection.
@@ -243,6 +269,8 @@ class BluetoothService:
                 ):
                     continue
                 if device.paired:
+                    reason = "receiver occupied" if selected or self.candidate else "sound not ready"
+                    logger.info("Bluetooth saved phone disconnected by receiver: %s", reason)
                     await self.backend.disconnect(device)
                 else:
                     await self.backend.remove(device)
@@ -259,9 +287,11 @@ class BluetoothService:
                     await self._shutdown_devices()
                     return
             if changed_connection:
+                logger.info("Bluetooth phone connected")
                 self.audio_ready = False
                 self.message = "Connected. Waiting for audio."
         elif previous:
+            logger.info("Bluetooth link lost (audio routed: %s)", self.audio_ready)
             self.audio_ready = False
             self.message = "Device disconnected. Saved phones can reconnect."
         if self.snapshot() != previous_snapshot:
@@ -316,6 +346,7 @@ class BluetoothService:
                         if current is None:
                             continue
                         if current.paired:
+                            logger.info("Bluetooth saved phone disconnected during audio shutdown or output loss")
                             await self.backend.disconnect(current)
                         else:
                             await self.backend.remove(current)
@@ -355,6 +386,7 @@ class BluetoothService:
                 if self.backend:
                     await self.close_pairing()
         finally:
+            self.opening_pairing = False
             self.busy = False
             self.backend = None
             self.device = None

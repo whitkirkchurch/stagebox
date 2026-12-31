@@ -1,4 +1,9 @@
 ---
+- name: Restart Pi Bluetooth service
+  ansible.builtin.systemd:
+    name: bluetooth
+    state: restarted
+
 - name: Restart stagebox application
   ansible.builtin.systemd:
     name: "{{ stagebox_app_unit }}"
