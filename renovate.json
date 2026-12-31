@@ -3,6 +3,33 @@
   "extends": ["github>whitkirkchurch/renovate-config"],
   "packageRules": [
     {
+      "description": "Resolve GitHub tags for the ansible.posix collection",
+      "matchManagers": ["ansible-galaxy"],
+      "matchDatasources": ["github-tags"],
+      "matchPackageNames": [
+        "https://github.com/ansible-collections/ansible.posix.git"
+      ],
+      "overridePackageName": "ansible-collections/ansible.posix"
+    },
+    {
+      "description": "Resolve GitHub tags for the community.general collection",
+      "matchManagers": ["ansible-galaxy"],
+      "matchDatasources": ["github-tags"],
+      "matchPackageNames": [
+        "https://github.com/ansible-collections/community.general.git"
+      ],
+      "overridePackageName": "ansible-collections/community.general"
+    },
+    {
+      "description": "Resolve GitHub tags for the community.library_inventory_filtering collection",
+      "matchManagers": ["ansible-galaxy"],
+      "matchDatasources": ["github-tags"],
+      "matchPackageNames": [
+        "https://github.com/ansible-collections/community.library_inventory_filtering.git"
+      ],
+      "overridePackageName": "ansible-collections/community.library_inventory_filtering"
+    },
+    {
       "description": "Keep ansible-core and ansible-lint aligned across pyproject.toml and pre-commit",
       "groupName": "ansible toolchain",
       "matchManagers": ["pep621", "pre-commit"],
