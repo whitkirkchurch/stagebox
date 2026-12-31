@@ -263,11 +263,7 @@ class BluetoothService:
                 return
             if device.connected and (selected is None or device.path != selected.path):
                 # BlueZ may connect before the agent asks for consent and reserves a phone.
-                if (
-                    selected is None
-                    and pairing_open
-                    and (self.candidate is None or device.path == self.candidate.path)
-                ):
+                if selected is None and pairing_open and (self.candidate is None or device.path == self.candidate.path):
                     continue
                 if device.paired:
                     reason = "receiver occupied" if selected or self.candidate else "sound not ready"

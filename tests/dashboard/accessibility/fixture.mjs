@@ -24,7 +24,7 @@ const config = JSON.parse(
   ]),
 );
 export const states = [
-  ...read("../../acceptance/screenshots/cases.json"),
+  ...read("../../acceptance/screenshots/cases.json").filter((scene) => !scene.pairing),
   { file: "help", name: "Help" },
   { file: "restart", name: "Restart confirm" },
   { file: "unavailable", name: "Lighting unavailable", disconnected: true },

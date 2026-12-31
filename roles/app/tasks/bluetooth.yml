@@ -53,6 +53,7 @@
     path: /etc/bluetooth/main.conf
     section: General
     option: JustWorksRepairing
+    create: false
     value: confirm
     no_extra_spaces: true
   when: app_bluetooth_enabled | bool

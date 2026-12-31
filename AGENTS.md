@@ -42,7 +42,7 @@ Ansible configures a **Raspberry Pi OS Desktop** lighting box: **QLC+ 5**, **Fas
 
 ## Tooling
 
-- **pre-commit** must pass before merge: `pre-commit run --all-files` (CI runs the same linting and static analysis hooks).
+- Always run `.venv/bin/pre-commit run --all-files` after changes and before pushing. Fix any failures and rerun it until it passes. CI runs the same checks.
 - **Dependencies:** `pyproject.toml` owns runtime dependencies and the `ansible`, `test`, `lint`, and combined `dev` groups; `uv.lock` records the resolution. Use `uv sync --locked --group dev` on the control machine (Python 3.13). Deployment uses the runtime alone on Python 3.13. `.python-version` pins the control-machine interpreter; `requires-python` limits application compatibility to `>=3.13,<3.14`. Keep published hook tool pins aligned with the corresponding pyproject dependencies. Renovate groups `mypy` and `pre-commit/mirrors-mypy` updates together in `renovate.json`. The `renovate-config-validator` pre-commit hook validates `renovate.json` in strict repository mode.
 - **Python updates:** Renovate requires Dependency Dashboard approval before creating Python major, minor (for example, 3.13 to 3.14), or pin update PRs; these also require manual merging. Python patch updates retain the inherited automation. Preserve the `requires-python` range instead of applying the inherited dependency pin strategy to it. Configure this policy in `renovate.json`.
 - **Unit tests** run in independent CI jobs: `.venv/bin/pytest`, `node --test tests/shelly/*.test.mjs` and `.venv/bin/pytest -n 2 --dist=worksteal tests/power`. Provisioning tests need the `ansible` group and collections from `requirements.yml`; firmware tests use Node.js 24.
