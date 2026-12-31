@@ -10,25 +10,28 @@ const run = (page, options) =>
 const state = async (page) =>
   (await page.request.get(new URL("/api/state", page.url()).href)).json();
 
+const runCli = (page) =>
+  promisify(execFile)(
+    process.execPath,
+    [
+      new URL("../check-layout.mjs", import.meta.url).pathname,
+      new URL(page.url()).origin,
+    ],
+    {
+      env: {
+        ...process.env,
+        CHROME_PATH: process.env.CHROME_PATH || "/usr/bin/chromium",
+        STAGEBOX_MAINTENANCE_PIN: "",
+      },
+      timeout: 20000,
+    },
+  );
+
 check(
   "live checker CLI succeeds in a fresh browser session",
   { name: "Home" },
   async (page) => {
-    const { stdout } = await promisify(execFile)(
-      process.execPath,
-      [
-        new URL("../check-layout.mjs", import.meta.url).pathname,
-        new URL(page.url()).origin,
-      ],
-      {
-        env: {
-          ...process.env,
-          CHROME_PATH: process.env.CHROME_PATH || "/usr/bin/chromium",
-          STAGEBOX_MAINTENANCE_PIN: "",
-        },
-        timeout: 20000,
-      },
-    );
+    const { stdout } = await runCli(page);
     assert.match(stdout, /dashboard layout ok: 5 pages/);
     assert.match(stdout, /not checked: maintenance, checks, restart-confirm/);
     await noHardware();
@@ -143,7 +146,7 @@ check(
 );
 
 check(
-  "live checker still reports an oversized regular page",
+  "live checker exits unsuccessfully when Lighting exceeds the viewport",
   { name: "Home" },
   async (page, w) => {
     for (let i = 0; i < 25; i++)
@@ -155,13 +158,11 @@ check(
         colours: [{ id: "white", label: "White", rgb: [255, 255, 255] }],
       });
     await api({ config: w.cfg, health: { audio: true } });
-    const result = await run(page);
-    assert.ok(
-      result.problems.some(
-        (problem) =>
-          problem.startsWith("lights:") && problem.includes("exceeds viewport"),
-      ),
-    );
+    await assert.rejects(runCli(page), (error) => {
+      assert.equal(error.code, 1);
+      assert.match(error.stderr, /lights: .*exceeds viewport/);
+      return true;
+    });
     await noHardware();
   },
 );

@@ -51,6 +51,90 @@ for (const scene of states) {
   });
 }
 
+check(
+  "default Lighting layout fits without a supply switch",
+  { name: "Lighting", automaticPower: true },
+  async (page) => {
+    const full = page.getByRole("button", { name: "stage brightness full", exact: true });
+    assert.ok(await full.isEnabled());
+    assert.equal(await page.getByRole("button", { name: "Turn power on", exact: true }).count(), 0);
+    assert.deepEqual(await page.evaluate(findOutsideViewport, 2), []);
+  },
+);
+
+for (const scene of [
+  { name: "Lighting", description: "with the Shelly off" },
+  {
+    name: "Lighting",
+    description: "while Stage is waiting for power",
+    actions: [{ action: "startScene", scene: "stage-full" }],
+  },
+  {
+    name: "Lighting",
+    description: "while the Shelly is unreachable",
+    offline: true,
+    actions: [{ action: "startScene", scene: "stage-full" }],
+  },
+  {
+    name: "Colour mixer",
+    description: "with the Pillars mixer open",
+    actions: [{ action: "openMixer", scene: "pillars-mix" }],
+  },
+]) {
+  check(
+    `Pillars configuration fits the fixed screen ${scene.description}`,
+    { ...scene, pillars: true },
+    async (page) => {
+      if (scene.name === "Lighting") {
+        await page.getByRole("heading", { name: "Pillars", exact: true }).waitFor();
+        const full = page.getByRole("button", { name: "pillars brightness full", exact: true });
+        assert.ok(await full.isEnabled());
+        assert.equal(await page.getByRole("button", { name: "Turn power on", exact: true }).count(), 0);
+        if (scene.actions) {
+          const stage = page.getByRole("button", { name: "stage brightness full", exact: true });
+          await stage.getByText(scene.offline ? "Retrying…" : "Starting…").waitFor();
+        }
+      } else {
+        await page.getByRole("heading", { name: "Colour mixer", exact: true }).waitFor();
+        const result = await page.request.get(new URL("/api/state", page.url()).href);
+        const { mixerSections } = await result.json();
+        assert.ok(mixerSections.some(({ buttons }) =>
+          buttons.some(({ intent }) => intent.scene === "pillars-mix"),
+        ));
+      }
+      assert.deepEqual(await page.evaluate(findClipped, 2), []);
+      assert.deepEqual(await page.evaluate(findHorizontalOverflow, 2), []);
+      assert.deepEqual(await page.evaluate(findOutsideViewport, 2), []);
+    },
+  );
+}
+
+check(
+  "lighting buttons keep their positions through start, retry and cancellation",
+  { name: "Lighting", pillars: true },
+  async (page, w) => {
+    const full = page.getByRole("button", { name: "stage brightness full", exact: true });
+    const off = page.getByRole("button", { name: "stage brightness off", exact: true });
+    const layout = () => page.locator(
+      ".stagebox-page button, .stagebox-page h3, .stagebox-navigation button",
+    ).evaluateAll((elements) => elements.map((el) => el.getBoundingClientRect().toJSON()));
+    const original = await layout();
+    await full.click();
+    await full.getByText("Starting…", { exact: true }).waitFor();
+    assert.deepEqual(await layout(), original);
+
+    await api({ globals: { stageboxMqttConnected: false } });
+    await settled(w);
+    await full.getByText("Retrying…", { exact: true }).waitFor();
+    assert.deepEqual(await layout(), original);
+
+    await off.click();
+    await full.getByText("Retrying…", { exact: true }).waitFor({ state: "hidden" });
+    assert.deepEqual(await layout(), original);
+    assert.deepEqual(await page.evaluate(findOutsideViewport, 2), []);
+  },
+);
+
 for (const offset of [-80, 80]) {
   check(
     `viewport rejects content past the ${offset < 0 ? "left" : "right"} edge`,

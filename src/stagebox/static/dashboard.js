@@ -200,6 +200,19 @@ function controls(sections) {
       if ("active" in b) el.setAttribute("aria-pressed", String(b.active));
       if (!b.enabled && b.disabledReason)
         el.setAttribute("aria-describedby", reasonId);
+      if (b.feedback !== undefined) {
+        el.classList.add("stagebox-lights__btn--feedback");
+        const label = element("span", "stagebox-lights__label", b.label);
+        const feedback = element(
+          "span",
+          "stagebox-lights__feedback",
+          b.feedback,
+        );
+        feedback.id = `stagebox-scene-feedback-${b.id}`;
+        el.replaceChildren(label, feedback);
+        if (b.feedback && b.enabled)
+          el.setAttribute("aria-describedby", feedback.id);
+      }
       el.disabled = !b.enabled;
       group.append(el);
     }
@@ -582,6 +595,13 @@ function render(next) {
   const pageChanged = state?.page !== next.page;
   state = next;
   status.textContent = state.health.summary;
+  bar.classList.toggle(
+    "stagebox-status-bar--compact",
+    state.page === "Lighting" &&
+      state.lightingSections.some(({ buttons }) =>
+        buttons.some(({ feedback }) => feedback !== undefined),
+      ),
+  );
   bar.classList.toggle("connected", state.health.ok);
   bar.classList.toggle("disconnected", !state.health.ok);
   bar.classList.toggle("stagebox-status-bar--locked", state.pinOpen);

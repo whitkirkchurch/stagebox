@@ -26,6 +26,7 @@ class Button(TypedDict):
     swatches: NotRequired[list[str]]
     ariaLabel: NotRequired[str]
     borderColor: NotRequired[str]
+    feedback: NotRequired[str]
 
 
 class Section(TypedDict):
@@ -62,7 +63,11 @@ class DashboardModel:
         sections: list[Section] = []
         supplies: list[PowerDevice | PowerGroup] = [
             *power.site.powerGroups,
-            *(d for d in power.site.powerDevices if not power.groups.member_of(d.name)),
+            *(
+                d
+                for d in power.site.powerDevices
+                if not power.groups.member_of(d.name) and not (d.lighting and cfg.automaticLightingPower)
+            ),
         ]
         if page is not None:
             supplies = [d for d in supplies if (isinstance(d, PowerDevice) and d.lighting) == (page == "Lighting")]
@@ -98,8 +103,11 @@ class DashboardModel:
         if page == "Sound":
             return sections
         reason = self.lighting_disabled_reason()
-        enabled = not reason
+        all_off_enabled = cfg.automaticLightingPower or not reason
         for zone in cfg.zones:
+            reason = self.lighting_disabled_reason(zone.id)
+            enabled = not reason
+            automatic_supply = cfg.automaticLightingPower and zone.requiresLightingPower
             for kind in ("brightness", "colour"):
                 if kind == "colour" and len(zone.colours) == 1 and zone.colours[0].mixer is None:
                     continue
@@ -116,7 +124,7 @@ class DashboardModel:
                             "color": styles.active if active else styles.idle,
                             "borderColor": styles.layerOff.buttonColor,
                             "textColor": styles.activeText if active else styles.layerOff.textColor,
-                            "enabled": enabled,
+                            "enabled": enabled or cfg.automaticLightingPower,
                             "active": active,
                             "disabledReason": reason,
                         }
@@ -141,6 +149,8 @@ class DashboardModel:
                             or ("This scene is unavailable at the lighting controller." if not available else ""),
                         }
                     )
+                    if kind == "brightness" and automatic_supply:
+                        buttons[-1]["feedback"] = self.start_feedback() if active and not power.powered else ""
                 for control in buttons:
                     control["ariaLabel"] = f"{zone.label} {kind} {control['label']}".lower()
                 sections.append(
@@ -162,7 +172,7 @@ class DashboardModel:
                 "color": styles.idle,
                 "borderColor": styles.allOff.buttonColor,
                 "textColor": styles.allOff.textColor,
-                "enabled": enabled,
+                "enabled": all_off_enabled,
             },
             {
                 "id": "help",
@@ -176,7 +186,15 @@ class DashboardModel:
         sections.append({"id": "all", "title": "", "buttons": buttons})
         return sections
 
-    def lighting_disabled_reason(self) -> str:
+    def start_feedback(self) -> str:
+        if any(not self.power.status(d.name).healthy for d in self.power.site.powerDevices if d.lighting):
+            return "Retrying…"
+        return "Starting…"
+
+    def zone_requires_power(self, zone: str) -> bool:
+        return next((z.requiresLightingPower for z in self.lighting.config.zones if z.id == zone), True)
+
+    def lighting_disabled_reason(self, zone: str = "") -> str:
         lighting, power = self.lighting, self.power
         if lighting.dmx_status == "recovering":
             return "Lighting controller is recovering from a DMX output fault. Please wait."
@@ -188,7 +206,7 @@ class DashboardModel:
             return "Lighting controller disconnected."
         if not lighting.ready:
             return "Lighting controller is preparing the scene controls."
-        if power.powered:
+        if power.powered or lighting.config.automaticLightingPower or not self.zone_requires_power(zone):
             return ""
         supplies = [power.status(d.name) for d in power.site.powerDevices if d.lighting]
         if any(not s.reachable for s in supplies):
@@ -203,7 +221,7 @@ class DashboardModel:
         scene = self.lighting.config.find_scene(reference)
         if scene is None or not scene.mixer:
             return []
-        reason = self.lighting_disabled_reason()
+        reason = self.lighting_disabled_reason(scene.zone)
         choices = self.lighting.mixer_choices[scene.id]
         styles = self.lighting.config.styles
         sections: list[Section] = []

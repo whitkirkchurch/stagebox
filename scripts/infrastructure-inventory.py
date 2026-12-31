@@ -31,6 +31,7 @@ def main():
     mode = parser.add_mutually_exclusive_group(required=True)
     mode.add_argument("--list", action="store_true")
     mode.add_argument("--host")
+    parser.add_argument("--mapping", type=Path, default=None)
     args = parser.parse_args()
     source = Path(
         os.environ.get(
@@ -40,7 +41,7 @@ def main():
     ).expanduser()
     try:
         site = Path(os.environ.get("STAGEBOX_SITE_DIR", ROOT))
-        data = inventory(source, site / "inventory/infrastructure-map.yml")
+        data = inventory(source, args.mapping or site / "inventory/infrastructure-map.yml")
     except (OSError, ValueError, KeyError, TypeError, AttributeError, yaml.YAMLError):
         # Parser diagnostics can contain confidential source text.
         parser.exit(1, "Cannot load infrastructure host inventory; check its path, host IDs and IPv4 addresses.\n")

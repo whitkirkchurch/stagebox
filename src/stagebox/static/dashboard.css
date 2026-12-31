@@ -177,6 +177,17 @@ h3.stagebox-section__title {
 .stagebox-lights__btn {
   letter-spacing: 0.08em;
 }
+.stagebox-lights__btn--feedback {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+}
+.stagebox-lights__feedback {
+  font-size: 0.625em;
+  letter-spacing: normal;
+  line-height: 1.2;
+  min-height: 2.4em;
+}
 .stagebox-lights__brightness {
   display: grid;
   grid-template-columns: repeat(var(--stagebox-option-count), minmax(0, 1fr));
@@ -244,6 +255,12 @@ h3.stagebox-section__title {
 }
 .stagebox-status-bar.disconnected {
   color: var(--stagebox-danger-text);
+}
+.stagebox-status-bar--compact #connection-status {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .stagebox-check--ok {
   color: var(--stagebox-success-text);

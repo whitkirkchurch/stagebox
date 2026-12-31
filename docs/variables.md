@@ -176,7 +176,7 @@ FastAPI lighting and power controller with a native touchscreen dashboard. Defau
 | `app_install_dir` | `/opt/stagebox` | Application source and private virtual environment. |
 | `app_listen_address` | `"127.0.0.1"` | HTTP bind address (the shared port belongs to common). |
 | `app_maintenance_pin` | `""` | Maintenance PIN, supplied in gitignored inventory or Ansible Vault. |
-| `app_dashboard_config` | `21 items` | Canonical dashboard settings, deployed from the repository on every run. |
+| `app_dashboard_config` | `22 items` | Canonical dashboard settings, deployed from the repository on every run. |
 | `app_reboot_script` | `"{{ stagebox_bin_dir }}/stagebox-system-reboot.sh"` | Root-owned reboot helper allowed through sudo. |
 | `app_blank_dismiss_script` | `"{{ stagebox_bin_dir }}/stagebox-blank-dismiss.sh"` | Root-owned helper clearing the kiosk blank marker. |
 | `app_host_info_script` | `"{{ stagebox_bin_dir }}/stagebox-host-info.sh"` | Read-only host information helper. |

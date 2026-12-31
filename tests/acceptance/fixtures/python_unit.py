@@ -29,6 +29,7 @@ class FakeClock:
 
 
 DEFAULT_CONFIG = demo_dashboard()
+DEFAULT_CONFIG["automaticLightingPower"] = False
 
 
 def dataclass_from(cls, values):

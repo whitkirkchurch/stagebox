@@ -19,6 +19,8 @@ class PowerService:
         self.connected = False
         self.groups = PowerGroups(site.powerGroups, site.powerDevices, self.states, clock, lambda: self.connected)
         self.audio_hold = False
+        self.lighting_idle_since: int | None = None
+        self.lighting_forced_off = False
 
     @property
     def powered(self) -> bool:
@@ -81,15 +83,23 @@ class PowerService:
             return
         previous = state.actual
         if state.report(payload, device, self.clock.elapsed_ms(), self.clock.wall_ms()):
-            if device.lighting and state.actual is False and previous is not False:
-                self.lighting.reset_mixers(power_cycle=True)
+            if (
+                device.lighting
+                and state.actual is False
+                and previous is not False
+                and not self.lighting.config.automaticLightingPower
+            ):
+                self.lighting.reset_mixers(power_cycle=True, dependent_only=True)
             self.groups.observe()
 
     def shutdown(self, name: str) -> list[HardwareCommand]:
         state = self.states[name]
         state.barrier = str(uuid4())
         state.interlock = state.pending = True
-        return [*self.lighting.action("stopAll", safety_stops=True), PowerRelease(name, state.barrier)]
+        config = self.lighting.config
+        cues = {f.name.lower() for f in config.functions} | self.lighting.by_name.keys() | self.lighting.desired.keys()
+        stops = self.lighting.stop_cues(cues - config.independent_cues)
+        return [*stops, PowerRelease(name, state.barrier)]
 
     def recover_shutdowns(self) -> None:
         for state in self.states.values():
@@ -110,6 +120,8 @@ class PowerService:
         if self.groups.member_of(name) or name not in self.states or self.off_blocked(name):
             return []
         device = next(d for d in self.site.powerDevices if d.name == name)
+        if device.lighting and self.lighting.config.automaticLightingPower:
+            return []
         state = self.states[name]
         status = self.status(name)
         if status.preFail:
@@ -121,7 +133,7 @@ class PowerService:
         state.interlock = False
         state.barrier = None
         if device.lighting and not state.desired:
-            self.lighting.reset_mixers(power_cycle=True)
+            self.lighting.reset_mixers(power_cycle=True, dependent_only=True)
         if not state.desired and device.lighting and self.lighting.connected:
             return self.shutdown(name)
         return self.publish(name)
@@ -130,6 +142,8 @@ class PowerService:
         commands: list[HardwareCommand] = []
         if lighting:
             self.lighting.reset_mixers(power_cycle=True)
+            if self.lighting.config.automaticLightingPower:
+                self.lighting_forced_off = True
         for group in self.site.powerGroups if audio else []:
             group_state = self.groups.reconcile(group)
             if group_state.desired:
@@ -146,8 +160,11 @@ class PowerService:
             state.desired = False
             state.pending = state.actual is not False or state.interlock
             commands.extend(self.publish(device.name))
-        if lighting and not any(isinstance(command, PowerRelease) for command in commands):
-            commands.extend(self.lighting.action("stopAll", safety_stops=True))
+        if lighting:
+            if any(isinstance(command, PowerRelease) for command in commands):
+                commands[:0] = self.lighting.stop_cues(set(self.lighting.config.independent_cues))
+            else:
+                commands.extend(self.lighting.action("stopAll", safety_stops=True))
         return commands
 
     def publish(self, name: str, release: str | None = None) -> list[HardwareCommand]:
@@ -188,8 +205,46 @@ class PowerService:
         device = next(d for d in self.site.powerDevices if command.topic in (d.topic + "/set", d.topic + "/get"))
         return self.states[device.name].request(self.clock.elapsed_ms())
 
+    def sync_lighting_power(self) -> list[HardwareCommand]:
+        config = self.lighting.config
+        if not config.automaticLightingPower:
+            return []
+        dependent_brightness = {
+            f.name.lower() for f in config.functions if f.level is not None
+        } - config.independent_cues
+        requested = dependent_brightness & self.lighting.active.keys()
+        needs_supply = any(self.lighting.desired.get(cue) for cue in requested)
+        if needs_supply:
+            self.lighting_forced_off = False
+        now = self.clock.elapsed_ms()
+        if requested:
+            self.lighting_idle_since = None
+        elif self.lighting_idle_since is None:
+            self.lighting_idle_since = now
+        idle = (
+            self.lighting_idle_since is not None and now - self.lighting_idle_since >= config.lightingIdleSeconds * 1000
+        )
+
+        commands: list[HardwareCommand] = []
+        for device in self.site.powerDevices:
+            if not device.lighting:
+                continue
+            state = self.states[device.name]
+            hold_supply = (state.desired or state.actual is True) and not idle and not self.lighting_forced_off
+            desired = needs_supply or hold_supply
+            if desired == state.desired:
+                continue
+            state.desired = desired
+            state.pending = state.actual != desired or (desired and state.lastOn is False)
+            if desired:
+                state.interlock = False
+                state.barrier = None
+            commands.extend(self.publish(device.name))
+        return commands
+
     def tick(self) -> list[HardwareCommand]:
         now = self.clock.elapsed_ms()
+        power_commands = self.sync_lighting_power()
         names = []
         queries: list[HardwareCommand] = []
         for device in self.site.powerDevices:
@@ -205,7 +260,7 @@ class PowerService:
                 names.append(device.name)
         self.groups.observe()
         names.extend(g.name for g in self.site.powerGroups)
-        return queries + [command for name in names for command in self.publish(name)]
+        return queries + power_commands + [command for name in names for command in self.publish(name)]
 
     def valid(self, command: PowerCommand | PowerQuery) -> bool:
         if isinstance(command, PowerQuery):

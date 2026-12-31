@@ -4,7 +4,7 @@
 //   node press.mjs <base-url> <sound|lights> list
 //   node press.mjs <base-url> <sound|lights> click <label>
 //   node press.mjs <base-url> <sound|lights> wait <label> [secs]
-//   node press.mjs <base-url> lights first-scene
+//   node press.mjs <base-url> lights first-scene [zone-id]
 //   node press.mjs <base-url> lights scene-off <scene-accessible-name>
 //
 // Run `npm ci` at the repository root first. Uses the installed Google Chrome; set CHROME_PATH to the
@@ -57,7 +57,8 @@ try {
     const state = await response.json();
     const brightness = state.lightingSections.filter(s => s.zone && s.id === `${s.zone}-brightness`);
     if (command === 'first-scene') {
-      const scene = brightness.flatMap(s => s.buttons).find(b => b.intent.action === 'startScene');
+      const scene = brightness.filter(s => !label || s.zone === label)
+        .flatMap(s => s.buttons).find(b => b.intent.action === 'startScene');
       if (!scene) throw Error('No brightness scene configured');
       console.log(scene.ariaLabel);
     } else {

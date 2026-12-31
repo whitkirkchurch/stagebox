@@ -53,6 +53,18 @@ after(closeBrowser);
 export function check(name, scene, run, viewport) {
   test(name, { timeout: 30000 }, async (t) => {
     const w = { cfg: structuredClone(config), cleanup: [], viewport };
+    // Keep existing manual-power scenarios alongside the default automatic layout.
+    if (!scene.automaticPower && !scene.pillars) w.cfg.automaticLightingPower = false;
+    if (scene.pillars) {
+      const hall = w.cfg.zones.find((zone) => zone.id === "hall");
+      w.cfg.zones.push({
+        ...structuredClone(hall),
+        id: "pillars",
+        label: "Pillars",
+        fixtureGroup: "Pillars",
+        requiresLightingPower: false,
+      });
+    }
     t.after(async () => {
       for (const close of w.cleanup.reverse()) await close();
     });

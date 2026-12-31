@@ -87,6 +87,7 @@ class Zone(Model):
     id: Identifier
     label: Identity
     fixtureGroup: Identity
+    requiresLightingPower: bool = True
     brightness: Annotated[list[Brightness], Field(min_length=1)]
     colours: Annotated[list[Colour], Field(min_length=1)]
     defaultColour: Identifier = "white"
@@ -159,6 +160,8 @@ class PowerGroup(Model):
 
 class DashboardConfig(Model):
     zones: Annotated[list[Zone], Field(min_length=1)]
+    automaticLightingPower: bool = False
+    lightingIdleSeconds: Annotated[StrictInt, Field(gt=0)] = 30
     helpUrl: str = ""
     qlcUnavailableMessage: str = UNAVAILABLE_MESSAGE
     styles: Styles = Field(default_factory=Styles)
@@ -186,6 +189,11 @@ class DashboardConfig(Model):
     @cached_property
     def functions(self) -> list[Function]:
         return list(enumerate_functions(self.zones))
+
+    @cached_property
+    def independent_cues(self) -> frozenset[str]:
+        independent = {zone.id for zone in self.zones if not zone.requiresLightingPower}
+        return frozenset(f.name.lower() for f in self.functions if f.zone in independent)
 
     @cached_property
     def layers(self) -> list[Layer]:

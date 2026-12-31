@@ -94,8 +94,11 @@ reconciled after rediscovery. Obsolete queued transitions are skipped before
 sending. Fresh status polls confirm commands and retry differences; anonymous
 notifications cannot acknowledge a newer selection. Polling runs every two minutes;
 if an individual request goes unanswered for 30 seconds, its connection is reopened
-to discard late replies safely. Confirmed matching cues are not restarted. Lighting power cycles
-reset colour preferences and mixer choices and set desired output Off, including while QLC is disconnected.
+to discard late replies safely. Confirmed matching cues are not restarted. In
+automatic mode, a supply outage preserves scene requests so they can resume.
+All off cancels those requests and resets colour preferences and mixer choices.
+With a manual supply switch, a power cycle resets both the preferences and the
+desired output.
 If queue recovery discards a status request, the scan retains a deadline for
 reconnection, including when the request had not reached the wire. Repeated
 interruptions cannot extend that deadline indefinitely.
@@ -163,9 +166,9 @@ inactivity. Active clients are preserved when the session limit is reached. Rest
 subsequent server-side confirmation. The PIN is convenience gating on the lighting
 LAN, not a replacement for network access controls.
 
-Power buttons on Sound and Lighting omit redundant page names when there is a
-single supply control on that page. Turn power on has a green fill; Turn power off,
-zone Off and Home All off have a bold red border and neutral fill. A selected zone Off
+Power buttons omit redundant page names when there is a single supply control on
+the page. Turn power on has a green fill. Turn power off, zone Off and Home All off
+have a bold red border and neutral fill. A selected zone Off
 keeps its blue highlight inside that border. Changing, unknown and unreachable
 power controls stay neutral. The text always states the action or condition.
 
@@ -358,7 +361,10 @@ The live checker audits outage blinds when they are present on Sound or Lights.
 If its local session is asleep, it checks only the wake shield and reports the
 other pages as not checked. It never wakes the screen or changes hardware.
 The isolated `test:a11y` suite exercises every page and controlled unavailable and
-wake-shield state without a Pi or maintenance credentials.
+wake-shield state without a Pi or maintenance credentials. It also checks the
+three-zone Pillars layout at 720×1280, including when the Shelly is off or
+unreachable, and verifies that the live checker exits with a failure for an
+oversized Lighting page.
 
 Actionable buttons and links must meet Stagebox’s 44×44 CSS-pixel target
 policy, which is stricter than the WCAG AA minimum. The small status footer and
@@ -399,7 +405,12 @@ stubs, and the published uv hook checks that the lock matches the project metada
 ## Operator pages
 
 Home has double-height Sound and Lights buttons, followed by a separated standard All off button.
-Sound contains independent sound power controls; Lights contains lighting power and the existing scene controls.
+Sound contains the sound power control. Lights shows the scene controls and a
+separate Off action per zone. Stage and Main hall request their shared supply when
+selected and release it after 30 seconds of idle time. Independently powered zones
+such as Pillars leave the shared supply alone.
+Starting and retry feedback appears inside the selected brightness button. The
+button grid and Back row keep their positions while this feedback changes.
 Sound, Lights, Help and Maintenance use the same Back label to return Home.
 Back stays in a shared footer row above the status bar, including while content
 scrolls. The row is hidden on pages without Back. Content and keyboard scrolling
@@ -408,7 +419,6 @@ The maintenance PIN screen shares the Maintenance heading and page-title styling
 The Lighting outage blind never redirects Home or Sound.
 Home All off requests both power shutdown sequences, including during startup or an outage. Speakers switch off
 before the rack; lighting retains the QLC stop barrier. Repeated shutdown requests do not restart the audio delay.
-Lights has a separate Off control for each zone; All off is available on Home.
 
 Sound also displays a no-PIN pairing window and the connected phone's identity. The receiver is
 named Stagebox. Phones remain remembered after disconnecting, with only one

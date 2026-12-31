@@ -23,7 +23,7 @@
   },
   {
     "file": "lighting-off",
-    "description": "Lighting power off; scene controls disabled.",
+    "description": "Lighting idle and ready to start a scene.",
     "page": "lights",
     "name": "Lighting",
     "lighting": false,
@@ -103,7 +103,7 @@
   },
   {
     "file": "colour-mixer-power-off",
-    "description": "Main hall colour mixer with lighting power off and controls disabled.",
+    "description": "Main hall colour mixer available while lighting is idle.",
     "page": "mixer",
     "name": "Colour mixer",
     "lighting": false

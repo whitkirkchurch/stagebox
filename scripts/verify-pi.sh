@@ -12,8 +12,9 @@
 #                                    heartbeat re-asserting the desired state, and the plug fail-safe
 #                                    when Stagebox stops). The lights go off and the touchscreen blanks
 #                                    for a while, so do not run it during a show. It ends on "qlc run"
-#                                    + "screen dashboard", the plug in its starting state and the
-#                                    exercised zone off.
+#                                    + "screen dashboard" with the exercised zones off. Manual
+#                                    power sites restore the relay's starting state. Automatic
+#                                    sites finish idle and read back Pillars PWM output.
 #   verify-pi.sh --exercise --quick  as --exercise, without the plug waits of several minutes (the
 #                                    heartbeat and fail-safe checks)
 #
@@ -176,8 +177,12 @@ if what == "host" and pi:
 elif what == "user" and pi:
     print(hostvars[pi].get("ansible_user", ""))
 elif what == "panel_config" and pi:
-    home = hostvars[pi].get("stagebox_kiosk_home", common_defaults["stagebox_kiosk_home"])
-    home = home.replace("{{ stagebox_kiosk_user }}", hostvars[pi]["stagebox_kiosk_user"])
+    variables = hostvars[pi]
+    user = variables.get("stagebox_kiosk_user", "{{ ansible_user }}")
+    if user == "{{ ansible_user }}":
+        user = variables["ansible_user"]
+    home = variables.get("stagebox_kiosk_home", common_defaults["stagebox_kiosk_home"])
+    home = home.replace("{{ stagebox_kiosk_user }}", user)
     print(shlex.quote(os.path.join(home, ".config/wf-panel-pi/wf-panel-pi.ini")))
 elif what == "key" and pi:
     print(os.path.expanduser(hostvars[pi].get("ansible_ssh_private_key_file", "")))
@@ -194,6 +199,10 @@ elif what == "device" and plug:
     print(selected_group["name"] if selected_group else plug)
 elif what == "devices":
     print(" ".join(plugs))
+elif what == "tasmota_passwords":
+    print(json.dumps({name: hostvars[name].get("tasmota_web_password") for name in data.get("tasmota", {}).get("hosts", [])}))
+elif what == "tasmota_targets":
+    print(json.dumps({name: hostvars[name]["ansible_host"] for name in data.get("tasmota", {}).get("hosts", [])}))
 elif what == "device_count":
     print(len(controls))
 elif what == "label" and plug:
@@ -468,6 +477,10 @@ QLC_PROGRAM=false
 SCREEN_DESKTOP=false
 # Set from the moment the plug exercise records the plug's starting state until it is restored.
 PLUG_EXERCISING=false
+AUTOMATIC_EXERCISING=false
+STAGE_SCENE=""
+HALL_SCENE=""
+PILLARS_SCENE=""
 OTHER_RESTORE_NAMES=()
 OTHER_RESTORE_PREFIXES=()
 OTHER_RESTORE_OUTPUTS=()
@@ -481,6 +494,9 @@ cleanup() {
   [[ "${APP_STOPPED}" == true ]] && remote "sudo -n systemctl start stagebox" >/dev/null 2>&1
   [[ "${QLC_PROGRAM}" == true ]] && remote "${BIN}/stagebox-mode qlc run" >/dev/null 2>&1
   [[ "${SCREEN_DESKTOP}" == true ]] && remote "${BIN}/stagebox-mode screen dashboard" >/dev/null 2>&1
+  if [[ "${AUTOMATIC_EXERCISING}" == true ]]; then
+    stop_automatic_zones >/dev/null 2>&1 || echo "Could not turn every exercised zone off during cleanup." >&2
+  fi
   if [[ "${PLUG_EXERCISING}" == true ]]; then
     PLUG_EXERCISING=false
     # The plug is switched through Stagebox, so wait for it and for the dashboard to settle first.
@@ -524,6 +540,150 @@ stop_scene_via_button() {
   zone="$(dashboard scene-off "${SCENE}" lights)" || return 1
   [[ -n "${zone}" ]] && wait_for 20 qlc_zone_none_running "${zone}"
 }
+
+start_zone() { dashboard click "$1" lights; }
+stop_zone() { dashboard scene-off "$1" lights; }
+stop_automatic_zones() {
+  local scene result=0
+  for scene in "${STAGE_SCENE}" "${HALL_SCENE}" "${PILLARS_SCENE}"; do
+    [[ -z "${scene}" ]] || stop_zone "${scene}" || result=1
+  done
+  return "${result}"
+}
+qlc_zone_running() {
+  qlc_running | grep -i "^Stagebox $1 brightness " >/dev/null
+}
+prepare_bulb_probe() {
+  BULB_TARGETS="$(inv tasmota_targets)" || return 1
+  if [[ "${BULB_TARGETS}" == '{}' ]]; then
+    echo "Pillars is configured but there are no bulbs in the tasmota inventory group."
+    return 1
+  fi
+  BULB_PASSWORDS="$(inv tasmota_passwords)" || return 1
+}
+bulbs_show() {
+  "${PYTHON}" "${ROOT}/scripts/probe-tasmota-pwm.py" "${BULB_TARGETS}" "$1" <<<"${BULB_PASSWORDS}"
+}
+settle_bulbs() {
+  wait_for 20 bulbs_show "$1" && return 0
+  bulbs_show "$1"
+}
+automatic_lighting_exercise() {
+  local stopped_at remaining
+  STAGE_SCENE="$(dashboard first-scene stage lights)" || return 1
+  HALL_SCENE="$(dashboard first-scene hall lights)" || return 1
+  if [[ "${PILLARS_CONFIGURED}" == true ]]; then
+    PILLARS_SCENE="$(dashboard first-scene pillars lights)" || return 1
+    if [[ "${QUICK}" != true ]]; then
+      prepare_bulb_probe || return 1
+      ok "load inventory and credentials for each Pillars bulb"
+    fi
+  else
+    echo "SKIP  Pillars hardware checks (Pillars is absent from the deployed dashboard)"
+  fi
+  AUTOMATIC_EXERCISING=true
+  if [[ "${QUICK}" != true ]]; then
+    prepare_other_supplies automatic || return 1
+    ok "record independent supplies before the watchdog exercises"
+  fi
+  check "start with all exercise zones off" stop_automatic_zones || return 1
+  check "Shelly starts the exercise off" wait_for "$((IDLE_SECONDS + 30))" plug_is false || return 1
+
+  if [[ -n "${PILLARS_SCENE}" ]]; then
+    if [[ "${QUICK}" != true ]]; then
+      check "all Tasmota bulbs start with zero PWM duty" settle_bulbs dark || return 1
+    fi
+    check "Pillars starts with the Shelly off" start_zone "${PILLARS_SCENE}" || return 1
+    check "QLC+ is running Pillars" wait_for 20 qlc_zone_running pillars || return 1
+    check "Pillars did not energize the Shelly" plug_is false || return 1
+    if [[ "${QUICK}" != true ]]; then
+      local pillar_controls
+      pillar_controls="$(dashboard list "" lights)" || return 1
+      if grep -Fxq "$(printf 'enabled\tpillars colour white')" <<<"${pillar_controls}"; then
+        check "select Pillars white for PWM verification" dashboard click "pillars colour white" lights || return 1
+      fi
+      check "all Tasmota bulbs report white PWM with the Shelly off" settle_bulbs white || return 1
+    fi
+  fi
+  check "Stage requests lighting power" start_zone "${STAGE_SCENE}" || return 1
+  check "Shelly confirms Stage's power request" wait_for 45 plug_is true || return 1
+  check "QLC+ runs Stage after the power request" wait_for 20 qlc_zone_running stage || return 1
+  check "Main hall runs on the same supply" start_zone "${HALL_SCENE}" || return 1
+  check "QLC+ runs Main hall" wait_for 20 qlc_zone_running hall || return 1
+  check "stop Stage while Main hall is active" stop_zone "${STAGE_SCENE}" || return 1
+  if [[ "${QUICK}" != true ]]; then
+    sleep "${IDLE_SECONDS}"
+    check "Main hall keeps the Shelly on beyond the idle delay" plug_is true || return 1
+  fi
+  stopped_at=${SECONDS}
+  check "stop the last Shelly-dependent zone" stop_zone "${HALL_SCENE}" || return 1
+  remaining=$((stopped_at + IDLE_SECONDS - SECONDS - 3))
+  if ((remaining > 0)); then
+    sleep "${remaining}"
+    check "Shelly is still on just before the idle deadline" plug_is true || return 1
+  fi
+  remaining=$((stopped_at + IDLE_SECONDS + 25 - SECONDS))
+  check "Shelly switches off after the idle delay" wait_for "$((remaining > 0 ? remaining : 1))" plug_is false || return 1
+  if [[ -n "${PILLARS_SCENE}" ]]; then
+    check "Pillars remains active after the Shelly switches off" qlc_zone_running pillars || return 1
+    if [[ "${QUICK}" != true ]]; then
+      check "all Tasmota bulbs still report white PWM after the relay cutoff" bulbs_show white || return 1
+    fi
+    check "turn Pillars off from the dashboard" stop_zone "${PILLARS_SCENE}" || return 1
+    check "QLC+ stops the Pillars functions" wait_for 20 qlc_zone_none_running pillars || return 1
+    if [[ "${QUICK}" != true ]]; then
+      check "all Tasmota bulbs return to zero PWM duty" settle_bulbs dark || return 1
+    fi
+  fi
+  if [[ "${QUICK}" != true ]]; then
+    echo "== exercise: automatic lighting supply recovery"
+    check "request Stage before interrupting plug contact" start_zone "${STAGE_SCENE}" || return 1
+    check "plug is on before interrupting contact" wait_for 45 plug_is true || return 1
+    check "heartbeat reasserts the Stage request after a local switch-off" outside_switch_undone false true || return 1
+
+    PLUG_BLOCKED=true
+    check "cut the Pi off from the plug" block_plug || return 1
+    local contact_wait=$((2 * BEAT_MS / 1000 + 120))
+    check "wait for fresh plug contact to expire" wait_for "${contact_wait}" lighting_supply_unreachable || return 1
+    check "restore the Pi's access to the plug" unblock_plug || return 1
+    PLUG_BLOCKED=false
+    check "Stage demand restores relay power after contact returns" wait_for 100 plug_is true || return 1
+    check "Stage functions resume after plug recovery" wait_for 20 qlc_zone_running stage || return 1
+
+    echo "== exercise: automatic lighting supply fail-safe"
+    local failsafe_wait=$(((BEAT_MS * MISS_LIMIT + BEAT_MS) / 1000 + 15))
+    APP_STOPPED=true
+    check "stop Stagebox" remote "sudo -n systemctl stop stagebox" || return 1
+    check "plug switches itself off without Stagebox heartbeats" wait_for "${failsafe_wait}" plug_is_rpc false || return 1
+    check "restart Stagebox" remote "sudo -n systemctl start stagebox" || return 1
+    APP_STOPPED=false
+    check "Stagebox recovers after the watchdog exercise" wait_for 120 remote \
+      "curl -fsS -m 5 -o /dev/null http://127.0.0.1:${APP_PORT}/stagebox/health" || return 1
+    check "Stage can request power after restart" start_zone "${STAGE_SCENE}" || return 1
+    check "plug confirms the fresh Stage request" wait_for 45 plug_is true || return 1
+
+    echo "== exercise: automatic lighting supply broker failure"
+    BROKER_STOPPED=true
+    check "stop MQTT broker" remote "sudo -n systemctl stop mosquitto" || return 1
+    check "local watchdog forces OFF despite broker failure" wait_for "${failsafe_wait}" plug_is_rpc false || return 1
+    check "restart MQTT broker" remote "sudo -n systemctl start mosquitto" || return 1
+    BROKER_STOPPED=false
+    check "Stage demand returns after the broker recovers" wait_for 100 plug_is true || return 1
+    check "turn Stage off" stop_zone "${STAGE_SCENE}" || return 1
+    check "return the automatic supply to idle" wait_for "$((IDLE_SECONDS + 30))" plug_is false || return 1
+    check "independent supplies returned to their starting states" restore_other_supplies || return 1
+  fi
+  AUTOMATIC_EXERCISING=false
+}
+
+lighting_supply_unreachable() {
+  curl -fsS -m 5 "http://${PI}:${APP_PORT}/api/state" | "${PYTHON}" -c '
+import json, sys
+checks = json.load(sys.stdin)["health"]["checks"]
+assert any(check["id"] == "power:" + sys.argv[1] and not check["ok"]
+           and check["detail"] == "No fresh device report" for check in checks)
+' "${DEVICE}"
+}
 # Recovery is automatic: unreachable controls are disabled, not retry actions.
 recovered_after_unblock() {
   wait_for 100 button_is enabled "Turn power off" "$(power_page)"
@@ -541,9 +701,12 @@ restore_plug() {
 # Bring other lighting supplies up so shared scene controls can be exercised on a multi-device box.
 # Record every peer, including independent loads: service outages can switch them all OFF.
 prepare_other_supplies() {
+  local mode="${1:-manual}"
+  [[ "${AUTOMATIC_POWER:-false}" != true ]] || mode=automatic
   local name lighting prefix output page
   while IFS=$'\t' read -r name lighting prefix; do
     [[ -n "${name}" ]] || continue
+    [[ "${mode}" != automatic || "${lighting}" != true ]] || continue
     page=sound
     [[ "${lighting}" == true ]] && page=lights
     output="$(remote "sudo -n ${APP_DIR}/venv/bin/python -m stagebox.probe ${CONFIG_DIR}/site.json power '${name}'")" || return 1
@@ -718,6 +881,20 @@ if [[ "${EXERCISE}" == true && -n "$(inv group)" ]]; then
 fi
 
 if [[ "${EXERCISE}" == true ]]; then
+  if ! DEPLOYED_DASHBOARD="$(remote "sudo -n cat ${CONFIG_DIR}/dashboard.json")" ||
+    ! read -r AUTOMATIC_POWER PILLARS_CONFIGURED IDLE_SECONDS < <(
+      "${PYTHON}" -c '
+import json, sys
+config = json.load(sys.stdin)
+delay = config.get("lightingIdleSeconds", 30)
+assert type(delay) is int and delay > 0
+pillars = any(zone["id"] == "pillars" for zone in config["zones"])
+print(str(config.get("automaticLightingPower", False)).lower(), str(pillars).lower(), delay)
+' <<<"${DEPLOYED_DASHBOARD}"
+    ); then
+    bad "read the deployed dashboard power configuration"
+    exit 1
+  fi
   echo "== exercise: QLC+ programming mode"
   mode() { remote "${BIN}/stagebox-mode $*"; }
   QLC_PROGRAM=true
@@ -763,15 +940,22 @@ if [[ "${EXERCISE}" == true ]]; then
     bad "plug exercise needs node and \`npm ci\` at the repository root"
   elif ! read -r SWITCH_ID BEAT_MS MISS_LIMIT < <(plug_script_settings); then
     bad "read the heartbeat script settings from the plug"
+  elif [[ "${AUTOMATIC_POWER}" == true && "${POWER_LIGHTING}" == true ]]; then
+    echo "== exercise: automatic lighting power and Pillars"
+    if ! automatic_lighting_exercise; then
+      bad "automatic lighting and Pillars exercise did not complete"
+    fi
   # Without a known starting state there is nothing to restore, so do not touch the plug at all.
   elif ! INITIAL_OUTPUT="$(plug_output)" || [[ "${INITIAL_OUTPUT}" != true && "${INITIAL_OUTPUT}" != false ]]; then
     bad "read the plug's starting state" "expected true or false, got '${INITIAL_OUTPUT:-}'"
   else
     echo "== exercise: Shelly plug and dashboard Power button"
     PLUG_EXERCISING=true
-    if ! check "other lighting supplies ready for shared scene controls" prepare_other_supplies; then
+    if ! prepare_other_supplies; then
+      bad "other supplies ready for the exercise"
       exit 1
     fi
+    ok "other supplies ready for the exercise"
     SCENE="$(first_scene)"
     check "found the first scene button" test -n "${SCENE}"
 

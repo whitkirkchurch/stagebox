@@ -9,7 +9,7 @@ import pytest
 from test_mixer import dashboard
 
 from stagebox.functions import integrity
-from stagebox.workspace import channel_map, generate, read_xml, write_workspace
+from stagebox.workspace import channel_map, generate, patch_artnet_bulbs, read_xml, write_workspace
 
 ROOT = Path(__file__).parents[2]
 FIXTURES = ROOT / "files/qlcplus/fixtures"
@@ -20,6 +20,17 @@ def workspace(tmp_path):
     path = tmp_path / "test.qxw"
     shutil.copy(ROOT / "files/qlcplus/demo.qxw", path)
     return path
+
+
+def test_pillars_use_short_artnet_packets_for_tasmota_receive_buffer(workspace):
+    root = read_xml(workspace)
+    patch_artnet_bulbs(root, {"pillar-east": "192.0.2.10", "pillar-west": "192.0.2.11"}, "192.0.2.1")
+    outputs = root.findall('Engine/InputOutputMap/Universe/Output[@Plugin="ArtNet"]/PluginParameters')
+    assert [(output.get("outputIP"), output.get("outputUni")) for output in outputs] == [
+        ("192.0.2.10", "0"),
+        ("192.0.2.11", "0"),
+    ]
+    assert all(output.get("transmitMode") == "Partial" and output.get("UniverseChannels") == "6" for output in outputs)
 
 
 def test_workspace_is_complete_and_generation_is_deterministic_preserving_unrelated_content(workspace):

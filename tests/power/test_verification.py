@@ -76,6 +76,82 @@ class VerificationTests(unittest.TestCase):
         self.assertNotIn("vault_pin", hosts["pi"])
         self.assertNotIn("vault_passwords", hosts["bulb"])
 
+    def test_full_automatic_exercise_verifies_pillar_pwm_readback(self):
+        script = (REPO / "scripts/verify-pi.sh").read_text()
+        exercise = script[script.index("start_zone() {") : script.index("lighting_supply_unreachable() {")]
+        setup = """
+QUICK=false PILLARS_CONFIGURED=true IDLE_SECONDS=30
+BEAT_MS=1000 MISS_LIMIT=5 APP_PORT=1880
+relay=false stage=false hall=false pillars=false
+check() { echo "$1"; shift; "$@"; }
+ok() { return 0; }
+prepare_bulb_probe() { return 0; }
+settle_bulbs() { bulbs_show "$1"; }
+prepare_other_supplies() { return 0; }
+restore_other_supplies() { return 0; }
+bulbs_show() {
+  if [[ "$1" == white ]]; then
+    [[ "$pillars" == true && "$relay" == false ]] || return 1
+    white_reads=$((${white_reads:-0} + 1))
+    [[ "$white_reads" == 1 || "$FAIL_PWM" == false ]]
+  else
+    [[ "$pillars" == false ]]
+  fi
+}
+sleep() { return 0; }
+plug_is() { [[ "$relay" == "$1" ]]; }
+plug_is_rpc() { [[ "$1" == false ]]; }
+qlc_running() {
+  for zone in stage hall pillars; do
+    if [[ "${!zone}" == true ]]; then echo "Stagebox $zone brightness full"; fi
+  done
+}
+qlc_zone_none_running() { [[ "${!1}" == false ]]; }
+wait_for() {
+  shift
+  if [[ "$*" == 'plug_is false' && "$stage" == false && "$hall" == false ]]; then
+    relay=false
+  fi
+  "$@"
+}
+dashboard() {
+  case "$1" in
+    first-scene) echo "$2" ;;
+    click)
+      printf -v "$2" true
+      [[ "$2" == pillars ]] || relay=true
+      ;;
+    scene-off) printf -v "$2" false ;;
+  esac
+}
+outside_switch_undone() { return 0; }
+block_plug() { return 0; }
+unblock_plug() { return 0; }
+lighting_supply_unreachable() { return 0; }
+remote() { return 0; }
+"""
+        exercise = (
+            exercise[: exercise.index("prepare_bulb_probe() {")]
+            + exercise[exercise.index("automatic_lighting_exercise() {") :]
+        )
+        for fail_pwm in ("false", "true"):
+            with self.subTest(fail_pwm=fail_pwm):
+                result = subprocess.run(
+                    [
+                        "bash",
+                        "-eu",
+                        "-c",
+                        f"FAIL_PWM={fail_pwm}\n" + setup + exercise + "automatic_lighting_exercise",
+                    ],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                self.assertEqual(result.returncode, int(fail_pwm == "true"), result.stdout + result.stderr)
+                self.assertIn("all Tasmota bulbs report white PWM with the Shelly off", result.stdout)
+                self.assertIn("all Tasmota bulbs still report white PWM after the relay cutoff", result.stdout)
+                self.assertEqual("all Tasmota bulbs return to zero PWM duty" in result.stdout, fail_pwm == "false")
+
     def test_outage_checks_require_disabled_controls_and_automatic_recovery(self):
         script = (REPO / "scripts/verify-pi.sh").read_text()
         outage = script[
@@ -451,6 +527,7 @@ wait_for() { shift; "$@"; }
             setup = f"CALLS={shlex.quote(str(calls))}\n"
             stubs = """
 PLUG_BLOCKED=false BROKER_STOPPED=false APP_STOPPED=false QLC_PROGRAM=false SCREEN_DESKTOP=false
+AUTOMATIC_EXERCISING=false
 PLUG_EXERCISING=true POWER_LIGHTING=false APP_PORT=1880
 wait_for() { return 0; }
 qlc_any_running() { return 0; }
@@ -674,6 +751,7 @@ node() {
 QUICK=true
 INITIAL_OUTPUT=false
 check() { echo "$1"; shift; "$@"; }
+ok() { return 0; }
 prepare_other_supplies() { return 0; }
 first_scene() { echo 'Test scene'; }
 button_is() { return 0; }

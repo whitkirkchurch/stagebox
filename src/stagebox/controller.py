@@ -243,17 +243,27 @@ class Controller:
                 field if action == "setMixerOption" else "",
                 value if action == "setMixerOption" else "",
             )
-            if not accepted and (action != "openMixer" or not self.lighting.ready or not self.power.powered):
+            if not accepted and (
+                action != "openMixer" or not self.lighting.ready or self.model.lighting_disabled_reason(scene.zone)
+            ):
                 return False
             self.emit(list(commands))
             if action == "openMixer":
                 session.mixer_scene = scene.id
                 session.page = "Colour mixer"
         elif action in ("startScene", "stopScene", "stopLayer", "stopAll"):
-            if not self.lighting.ready or not self.lighting.output_available or not self.power.powered:
-                return False
+            config = self.config.dashboard
             reference = intent.get("layer" if action == "stopLayer" else "scene", "")
-            scene = self.config.dashboard.find_scene(reference)
+            scene = config.find_scene(reference)
+            layer = config.find_layer(reference)
+            zone = scene.zone if scene else layer.zone if layer else reference
+            if action == "stopAll" and config.automaticLightingPower:
+                self.emit(self.power.all_off(audio=False))
+                self.changed()
+                return True
+            safe_stop = config.automaticLightingPower and action in ("stopScene", "stopLayer")
+            if not safe_stop and self.model.lighting_disabled_reason(zone):
+                return False
             if action == "startScene" and scene and scene.mixer:
                 accepted, mixer_commands = self.lighting.mixer_action(scene.id, self.power.powered)
                 if not accepted:
@@ -261,7 +271,8 @@ class Controller:
                 self.emit(list(mixer_commands))
                 self.changed()
                 return True
-            self.emit(list(self.lighting.action(action, reference, self.power.powered)))
+            self.emit(list(self.lighting.action(action, reference, self.power.powered, safety_stops=safe_stop)))
+            self.emit(self.power.sync_lighting_power())
         elif action == "allPowerOff":
             self.emit(self.power.all_off(audio=False))
             self.request_audio_shutdown("")
