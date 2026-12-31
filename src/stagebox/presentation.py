@@ -8,7 +8,7 @@ import qrcode
 from qrcode.image.pil import PilImage
 
 from stagebox.config import PowerDevice, PowerGroup
-from stagebox.cycles import CYCLE_CHOICES, CYCLE_COLOURS, CYCLE_PALETTES
+from stagebox.cycles import CYCLE_COLOURS
 from stagebox.health import HealthService
 from stagebox.lighting import LightingService
 from stagebox.power import PowerService
@@ -225,8 +225,11 @@ class DashboardModel:
         choices = self.lighting.mixer_choices[scene.id]
         styles = self.lighting.config.styles
         sections: list[Section] = []
-        labels = {"Mixed": "Individual", "Spooky": "Festive"}
-        for field, options in CYCLE_CHOICES.items():
+        labels = {("layout", "Mixed"): "Individual"}
+        if not any(name.lower() == "festive" for name in self.lighting.config.colourMixer.palettes):
+            labels["palette", "Spooky"] = "Festive"
+        mixer = self.lighting.config.colourMixer
+        for field, options in mixer.choices.items():
             buttons: list[Button] = []
             for option in options:
                 value = option.lower()
@@ -236,7 +239,7 @@ class DashboardModel:
                 buttons.append(
                     {
                         "id": f"mixer-{scene.id}-{field}-{value}",
-                        "label": labels.get(option, option),
+                        "label": labels.get((field, option), option),
                         "intent": {"action": "setMixerOption", "scene": scene.id, "field": field, "value": value},
                         "color": styles.active if active else styles.idle,
                         "textColor": styles.activeText if active else styles.text,
@@ -251,7 +254,7 @@ class DashboardModel:
                     }
                 )
                 if field == "palette":
-                    buttons[-1]["swatches"] = [CYCLE_COLOURS[colour] for colour in CYCLE_PALETTES[option]]
+                    buttons[-1]["swatches"] = [CYCLE_COLOURS[colour] for colour in mixer.palettes[option]]
             sections.append({"id": f"mixer-{field}", "title": field.capitalize(), "buttons": buttons})
         return sections
 

@@ -26,16 +26,19 @@ if (!controls.some(b => b.intent.action === "openMixer")) {
   assert.equal(state.mixerSections.length, 5);
   for (const [i, field] of ["palette", "order", "layout", "transition", "speed"].entries()) {
     const row = state.mixerSections[i];
-    assert.equal(row.buttons.length, field === "palette" ? 3 : 2);
-    if (field === "palette") {
-      assert.deepEqual(row.buttons.map(b => b.label), ["Rainbow", "RGB", "Festive"]);
-      assert.deepEqual(row.buttons[2].swatches, ["#ff0000", "#00ff00", "#ffd8a8"]);
-    }
+    assert.equal(row.id, `mixer-${field}`);
+    assert.ok(row.buttons.length > 0, `No options for ${field}`);
+    assert.equal(new Set(row.buttons.map(b => b.label.toLowerCase())).size, row.buttons.length);
+    assert.equal(new Set(row.buttons.map(b => b.intent.value)).size, row.buttons.length);
     assert.equal(row.buttons.filter(b => b.active).length, 1);
     for (const button of row.buttons) {
       assert.equal(button.intent.action, "setMixerOption");
       assert.equal(button.intent.field, field);
       assert.equal(typeof button.enabled, "boolean");
+      if (field === "palette") {
+        assert.ok(Array.isArray(button.swatches) && button.swatches.length > 0);
+        for (const swatch of button.swatches) assert.match(swatch, /^#[0-9a-f]{6}$/i);
+      }
       if (!button.enabled) assert.ok(button.disabledReason);
     }
   }

@@ -6,8 +6,6 @@ from dataclasses import dataclass
 from itertools import product
 from typing import TYPE_CHECKING
 
-from stagebox.cycles import CYCLE_CHOICES
-
 if TYPE_CHECKING:
     from stagebox.config import Zone
 
@@ -23,7 +21,7 @@ class Function:
     choices: dict[str, str] | None = None
 
 
-def enumerate_functions(zones: Iterable["Zone"]) -> Iterator[Function]:
+def enumerate_functions(zones: Iterable["Zone"], options: dict[str, tuple[str, ...]]) -> Iterator[Function]:
     for zone in zones:
         for brightness in zone.brightness:
             yield Function(
@@ -37,8 +35,8 @@ def enumerate_functions(zones: Iterable["Zone"]) -> Iterator[Function]:
             if colour.mixer is None:
                 yield Function(f"Stagebox {zone.id} colour {colour.id}", zone.id, colour.id, "colour", rgb=colour.rgb)
             else:
-                for values in product(*CYCLE_CHOICES.values()):
-                    choices = dict(zip(CYCLE_CHOICES, (value.lower() for value in values), strict=True))
+                for values in product(*options.values()):
+                    choices = dict(zip(options, (value.lower() for value in values), strict=True))
                     yield Function(
                         " ".join(("Stagebox", zone.id, "mixer", *choices.values())),
                         zone.id,

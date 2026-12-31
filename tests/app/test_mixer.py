@@ -10,7 +10,6 @@ from fastapi.testclient import TestClient
 
 from stagebox.config import Configuration, DashboardConfig, SiteConfig
 from stagebox.controller import Controller
-from stagebox.cycles import CYCLE_CHOICES
 from stagebox.state import PowerRelease, QlcCommand
 from stagebox.web import create_app
 
@@ -24,6 +23,7 @@ def dashboard():
     return DashboardConfig.model_validate(raw)
 
 
+CYCLE_CHOICES = dashboard().colourMixer.choices
 PRESET_OPTIONS = {f.name.lower(): f.choices for f in dashboard().functions if f.choices}
 
 
@@ -496,6 +496,41 @@ def test_configuration_refresh_preserves_the_live_mixer_selection_and_recovery_i
     assert controller.lighting.remembered["hall-colour"] == "hall-mix"
     assert controller.lighting.desired["stagebox hall mixer rgb random mixed fade fast"]
     assert controller.lighting.pending["stagebox hall mixer rgb random mixed fade fast"].on
+
+
+def test_configuration_refresh_falls_back_only_for_removed_mixer_choices():
+    controller, session, _ = mixer_controller()
+    assert select(controller, session, field="palette", value="rgb")
+    raw = controller.config.dashboard.model_dump()
+    speeds = raw["colourMixer"]["speeds"]
+    speeds["Medium"] = speeds.pop("Fast")
+    mixer = next(colour["mixer"] for colour in raw["zones"][1]["colours"] if colour["mixer"] is not None)
+
+    with pytest.raises(ValueError, match="unsupported mixer speed"):
+        DashboardConfig.model_validate(raw)
+
+    mixer["speed"] = "medium"
+    controller.replace_config(Configuration(DashboardConfig.model_validate(raw), controller.config.site))
+    assert controller.lighting.mixer_choices["hall-mix"] == {**DEFAULT, "palette": "rgb", "speed": "medium"}
+    assert controller.model.mixer_sections("hall-mix")
+
+
+def test_legacy_labels_do_not_override_site_option_names():
+    controller, _, _ = mixer_controller()
+    raw = controller.config.dashboard.model_dump()
+    options = raw["colourMixer"]
+    for palette in ("Mixed", "Individual", "Festive"):
+        options["palettes"][palette] = ["red"]
+    for speed in ("Spooky", "Festive"):
+        options["speeds"][speed] = options["speeds"]["Fast"]
+
+    controller.replace_config(Configuration(DashboardConfig.model_validate(raw), controller.config.site))
+    labels = {
+        row["id"]: [button["label"] for button in row["buttons"]] for row in controller.model.mixer_sections("hall-mix")
+    }
+    assert labels["mixer-palette"] == ["Rainbow", "RGB", "Spooky", "Mixed", "Individual", "Festive"]
+    assert labels["mixer-speed"] == ["Slow", "Fast", "Spooky", "Festive"]
+    assert labels["mixer-layout"] == ["Together", "Individual"]
 
 
 def test_round_trip_preset_changes_acknowledge_each_start_separately():

@@ -72,9 +72,19 @@ status without hiding working controls.
 
 ## Timing and deployment
 
-Slow sequence presets step at 40 BPM (1500ms per step); fast presets step at 120 BPM
-(500ms per step). Fade presets retain their existing function start/stop fades;
-Snap presets have zero fade. Brightness scene changes fade in over 500ms and fade out
+The default Slow Fade takes 5 seconds and holds each target for 1.5 seconds.
+Fast Fade takes 400ms and holds each target for 100ms. Slow and Fast Snap
+advance every 1500ms and 500ms respectively.
+
+A deployment can set `app_dashboard_config.colourMixer.palettes` and
+`app_dashboard_config.colourMixer.speeds`. Each supplied mapping replaces the
+corresponding default mapping. Palette values are lists of colour keys from
+`src/stagebox/cycles.py`. For each speed, supply positive millisecond values
+for `fadeMs`, `holdMs` and `snapMs`. The RGB matrix step lasts
+`fadeMs + holdMs` in Fade mode. Each zone's mixer defaults must reference
+options in the resulting mappings.
+
+Brightness scene changes fade in over 500ms and fade out
 over 750ms to avoid a visible dip. The Selectable Colour Cycle RGB script owns
 layout, order and palette behavior; Python controls function selection.
 

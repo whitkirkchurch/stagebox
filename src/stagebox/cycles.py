@@ -22,9 +22,7 @@ CYCLE_PALETTES = {
 }
 
 CYCLE_CHOICES = {
-    "palette": tuple(CYCLE_PALETTES),
     "order": ("Sequence", "Random"),
     "layout": ("Together", "Mixed"),
     "transition": ("Fade", "Snap"),
-    "speed": ("Slow", "Fast"),
 }

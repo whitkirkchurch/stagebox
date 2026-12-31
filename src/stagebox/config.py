@@ -7,7 +7,7 @@ from typing import Annotated, Self
 
 from pydantic import BaseModel, ConfigDict, Field, HttpUrl, StrictInt, TypeAdapter, model_validator
 
-from stagebox.cycles import CYCLE_CHOICES
+from stagebox.cycles import CYCLE_CHOICES, CYCLE_COLOURS, CYCLE_PALETTES
 from stagebox.functions import Function, enumerate_functions
 
 Identity = Annotated[str, Field(min_length=1)]
@@ -49,12 +49,40 @@ class MixerOptions(Model):
     transition: str = "fade"
     speed: str = "fast"
 
+
+class MixerSpeed(Model):
+    fadeMs: Annotated[StrictInt, Field(gt=0)]
+    holdMs: Annotated[StrictInt, Field(gt=0)]
+    snapMs: Annotated[StrictInt, Field(gt=0)]
+
+
+MixerLabel = Annotated[str, Field(pattern=r"^[A-Z][A-Za-z0-9-]*$")]
+
+
+class ColourMixer(Model):
+    palettes: Annotated[dict[MixerLabel, tuple[str, ...]], Field(min_length=1)] = Field(
+        default_factory=lambda: dict(CYCLE_PALETTES)
+    )
+    speeds: Annotated[dict[MixerLabel, MixerSpeed], Field(min_length=1)] = Field(
+        default_factory=lambda: {
+            "Slow": MixerSpeed(fadeMs=5000, holdMs=1500, snapMs=1500),
+            "Fast": MixerSpeed(fadeMs=400, holdMs=100, snapMs=500),
+        }
+    )
+
     @model_validator(mode="after")
-    def supported(self) -> Self:
-        for field, options in CYCLE_CHOICES.items():
-            if getattr(self, field) not in (option.lower() for option in options):
-                raise ValueError(f"unsupported mixer {field}")
+    def valid_options(self) -> Self:
+        for options in (self.palettes, self.speeds):
+            if len({label.lower() for label in options}) != len(options):
+                raise ValueError("mixer option names must be unique ignoring case")
+        for colours in self.palettes.values():
+            if not colours or len(set(colours)) != len(colours) or set(colours) - CYCLE_COLOURS.keys():
+                raise ValueError("mixer palettes need distinct, supported colours")
         return self
+
+    @property
+    def choices(self) -> dict[str, tuple[str, ...]]:
+        return {"palette": tuple(self.palettes), **CYCLE_CHOICES, "speed": tuple(self.speeds)}
 
 
 class Brightness(Model):
@@ -165,6 +193,7 @@ class DashboardConfig(Model):
     helpUrl: str = ""
     qlcUnavailableMessage: str = UNAVAILABLE_MESSAGE
     styles: Styles = Field(default_factory=Styles)
+    colourMixer: ColourMixer = Field(default_factory=ColourMixer)
 
     @model_validator(mode="after")
     def references(self) -> Self:
@@ -176,6 +205,12 @@ class DashboardConfig(Model):
         if self.helpUrl:
             TypeAdapter(HttpUrl).validate_python(self.helpUrl)
         self.qlcUnavailableMessage = self.qlcUnavailableMessage.strip() or UNAVAILABLE_MESSAGE
+        for zone in self.zones:
+            for colour in zone.colours:
+                if colour.mixer is not None:
+                    for field, options in self.colourMixer.choices.items():
+                        if getattr(colour.mixer, field) not in (option.lower() for option in options):
+                            raise ValueError(f"unsupported mixer {field} for zone {zone.id}")
         controls = [
             *(scene.id for scene in self.scenes),
             *(f"stop-{zone.id}" for zone in self.zones),
@@ -188,7 +223,7 @@ class DashboardConfig(Model):
 
     @cached_property
     def functions(self) -> list[Function]:
-        return list(enumerate_functions(self.zones))
+        return list(enumerate_functions(self.zones, self.colourMixer.choices))
 
     @cached_property
     def independent_cues(self) -> frozenset[str]:
