@@ -309,7 +309,8 @@ function connectionProgress(bt) {
   return bt.message.includes("timed out") ? bt.message : "";
 }
 
-function pairingDialog(bt) {
+function pairingDialog() {
+  const name = element("strong");
   const dialog = element("dialog", "stagebox-pairing");
   const title = element("h2", "stagebox-section__title", "Pairing mode");
   title.id = "pairing-title";
@@ -319,31 +320,44 @@ function pairingDialog(bt) {
   dialog.setAttribute("aria-describedby", instructions.id);
   instructions.append(
     element("p", "", "Open Bluetooth settings on your device and select"),
-    element("strong", "", bt.name),
+    name,
     element("p", "", "Tap Pair if prompted. No PIN is needed."),
   );
   const progress = element("p");
   progress.setAttribute("role", "status");
-  progress.textContent = connectionProgress(bt);
+  const countdown = element("p", "stagebox-bluetooth__countdown");
   const cancel = button("Cancel", { action: "bluetoothCancel" });
-  cancel.disabled = !bt.actions.bluetoothCancel;
+
   dialog.addEventListener("cancel", (event) => {
     event.preventDefault();
     cancel.click();
   });
-  dialog.append(
-    title,
-    instructions,
-    progress,
-    element(
-      "p",
-      "stagebox-bluetooth__countdown",
-      bt.remaining + " seconds remaining",
-    ),
-    cancel,
-  );
-  return dialog;
+  dialog.append(title, instructions, progress, countdown, cancel);
+  return {
+    get open() {
+      return dialog.open;
+    },
+    close() {
+      dialog.close();
+      dialog.remove();
+      progress.textContent = "";
+    },
+    update(bt) {
+      if (name.textContent !== bt.name) name.textContent = bt.name;
+      countdown.textContent = bt.remaining + " seconds remaining";
+      cancel.disabled = !bt.actions.bluetoothCancel;
+      if (!dialog.open) {
+        app.append(dialog);
+        dialog.showModal();
+      }
+      const message = connectionProgress(bt);
+      if (progress.textContent !== message) progress.textContent = message;
+    },
+  };
 }
+
+// Keep the live region mounted across redraws of the Sound page.
+const pairing = pairingDialog();
 
 function bluetooth() {
   const bt = state.bluetooth;
@@ -398,7 +412,6 @@ function bluetooth() {
   connect.disabled =
     !bt.actions[bt.device ? "bluetoothDisconnect" : "bluetoothConnect"];
   root.append(connect);
-  if (bt.pairing && state.availability.sound) root.append(pairingDialog(bt));
   return root;
 }
 
@@ -677,10 +690,10 @@ function render(next) {
         }))
       : null,
   ]);
-  const countdown = main.querySelector(".stagebox-bluetooth__countdown");
-  if (countdown && state.bluetooth.pairing)
-    countdown.textContent = state.bluetooth.remaining + " seconds remaining.";
-  if (signature === nextSignature) return;
+  if (signature === nextSignature) {
+    if (pairing.open) pairing.update(state.bluetooth);
+    return;
+  }
   signature = nextSignature;
   const pages = {
     Home: home,
@@ -704,7 +717,12 @@ function render(next) {
   const backButtons = [...content.querySelectorAll(".stagebox-button--back")];
   const back = backButtons.find((el) => !el.closest("[inert]"));
   for (const el of backButtons) el.remove();
-  const wasPairing = main.querySelector(".stagebox-pairing") !== null;
+  const wasPairing = pairing.open;
+  const showPairing =
+    state.page === "Sound" &&
+    state.availability.sound &&
+    state.bluetooth.pairing;
+  if (wasPairing && !showPairing) pairing.close();
   main.replaceChildren(content);
   navigation.replaceChildren(...(back ? [back] : []));
   navigation.hidden = !back;
@@ -712,9 +730,8 @@ function render(next) {
     shield.focus();
     return;
   }
-  const dialog = main.querySelector(".stagebox-pairing");
-  if (dialog) {
-    dialog.showModal();
+  if (showPairing) {
+    pairing.update(state.bluetooth);
     return;
   }
   if (wasPairing && !pageChanged && state.availability.sound) {
@@ -749,7 +766,7 @@ function disconnected() {
   const focusedButton =
     app.contains(document.activeElement) &&
     document.activeElement.tagName === "BUTTON";
-  main.querySelector(".stagebox-pairing[open]")?.close();
+  if (pairing.open) pairing.close();
   for (const el of app.querySelectorAll("button")) el.disabled = true;
   if (focusedButton) focusPage(true);
   signature = undefined;

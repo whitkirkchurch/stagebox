@@ -35,12 +35,16 @@ check(
   "a saved phone timeout is announced inside the pairing dialog",
   { name: "Sound", sound: true, pairing: true },
   async (page, w) => {
+    const progress = page.getByRole("dialog").getByRole("status");
+    const original = await progress.elementHandle();
+    assert.equal(await original.innerText(), "");
     await api({ bluetooth: { rememberPhone: true, agent: "AuthorizeService" } });
     await settled(w);
-    const progress = page.getByRole("dialog").getByRole("status");
+    assert.ok(await progress.evaluate((node, first) => node === first, original));
     assert.match(await progress.innerText(), /Connecting to/);
     await api({ bluetooth: { expireReservation: true } });
     await settled(w);
+    assert.ok(await progress.evaluate((node, first) => node === first, original));
     assert.match(await progress.innerText(), /timed out/);
   },
 );

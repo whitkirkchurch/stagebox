@@ -770,3 +770,55 @@ def test_replacement_requires_fresh_audio_authorization(end):
         await service.stop()
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+@pytest.mark.parametrize("authorized", [False, True])
+def test_closing_window_only_keeps_authorized_saved_links(timeout, authorized):
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        backend.items = [phone]
+        await service.refresh()
+        assert service.device is None
+        if authorized:
+            service.authorize(phone, service.pairing_id)
+        if timeout:
+            service.deadline = time.monotonic() - 1
+        else:
+            assert service.action("bluetoothCancel")
+            await asyncio.gather(*service.tasks)
+        await service.refresh()
+        assert service.device == (phone if authorized else None)
+        assert backend.events == ([] if authorized else [("disconnect", phone.path)])
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("replacement", [False, True])
+def test_cancel_retries_failed_disconnect_before_selecting_saved_phone(replacement):
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        backend.items = [phone]
+        if replacement:
+            service.authorize_pairing(phone, service.pairing_id)
+        disconnect = backend.disconnect
+
+        async def fail_once(device):
+            backend.disconnect = disconnect
+            raise OSError("busy")
+
+        backend.disconnect = fail_once
+        assert service.action("bluetoothCancel")
+        await asyncio.gather(*service.tasks)
+        assert not service.can_action("bluetoothConnect")
+        other = replace(OTHER, paired=True, connected=True)
+        backend.items.append(other)
+        await service.refresh()
+        assert backend.events == [("disconnect", phone.path)]
+        assert service.device == other
+        await service.stop()
+
+    asyncio.run(exercise())
