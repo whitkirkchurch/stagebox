@@ -241,11 +241,14 @@ class BluetoothService:
             if device.paired and device.trusted:
                 await self.backend.untrust(device)
                 device.trusted = False
+        pairing_open = self.deadline is not None and time.monotonic() < self.deadline
         bonded = [
             d
             for d in devices
             if d.paired
             and d.connected
+            # A saved device can briefly show Connected before BlueZ asks to repair its bond.
+            and (not pairing_open or (self.candidate and d.path == self.candidate.path))
             and self.can_play()
             and (self.can_connect() or (self.device and self.device.path == d.path))
         ]
@@ -261,10 +264,8 @@ class BluetoothService:
             if device.connected and (selected is None or device.path != selected.path):
                 # BlueZ may connect before the agent asks for consent and reserves a phone.
                 if (
-                    not device.paired
-                    and selected is None
-                    and self.deadline is not None
-                    and time.monotonic() < self.deadline
+                    selected is None
+                    and pairing_open
                     and (self.candidate is None or device.path == self.candidate.path)
                 ):
                     continue

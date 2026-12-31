@@ -489,14 +489,19 @@ def test_saved_phone_can_replace_its_bond_only_in_the_current_pairing_window(mem
 
         await agent.respond(pairing, "expired-window")
         assert agent.bus.sent[-1].error_name == "org.bluez.Error.Rejected"
+        radio.items = [replace(phone, connected=True)]
+        await service.refresh()
+        assert service.pairing_id == window
+        assert service.device is None
+        assert radio.events == []
         await agent.respond(pairing, window)
         assert agent.bus.sent[-1].message_type == MessageType.METHOD_RETURN
-        assert service.candidate == phone
+        assert service.candidate == replace(phone, connected=True)
 
         await service.close_pairing()
         await agent.respond(pairing, None)
         assert agent.bus.sent[-1].error_name == "org.bluez.Error.Rejected"
-        assert radio.items == [phone]
+        assert radio.items == [replace(phone, connected=True)]
 
         audio = request("AuthorizeService", [phone.path, "0000110d-0000-1000-8000-00805f9b34fb"], "os")
         await agent.respond(audio, None)

@@ -685,6 +685,7 @@ def test_cancel_waiting_for_poll_does_not_disconnect_a_reconnected_phone():
     async def exercise():
         service, backend = await ready()
         phone = replace(PHONE, paired=True, connected=True)
+        service.authorize(phone, service.pairing_id)
         backend.items = [phone]
         async with service.lock:
             assert service.action("bluetoothCancel")
