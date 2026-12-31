@@ -672,7 +672,7 @@ def test_failed_saved_phone_connection_cannot_reserve_receiver_indefinitely(pair
         service.backend = backend
         backend.items = [replace(PHONE, paired=True), replace(OTHER, paired=True)]
         service.authorize(backend.items[0], service.pairing_id)
-        service.reserved_until = time.monotonic() - 1
+        service.reservation.expires = time.monotonic() - 1
         await service.refresh()
         service.authorize(backend.items[1], service.pairing_id)
         assert service.candidate.path == OTHER.path
@@ -699,7 +699,8 @@ def test_cancel_waiting_for_poll_does_not_disconnect_a_reconnected_phone():
     asyncio.run(exercise())
 
 
-def test_saved_phone_can_authorize_audio_while_connect_prepares_the_radio():
+@pytest.mark.parametrize("when", ["before", "queued", "opening"])
+def test_saved_phone_can_authorize_audio_while_connect_prepares_the_radio(when):
     async def exercise():
         service = BluetoothService(lambda: None)
         backend = Backend()
@@ -718,18 +719,54 @@ def test_saved_phone_can_authorize_audio_while_connect_prepares_the_radio():
                     service.authorize(replace(OTHER, paired=True), None)
 
         backend.pairing = open_radio
-        assert service.action("bluetoothConnect")
-        # The queued action still has to clear the old pairing state.
-        with pytest.raises(PermissionError):
+        if when == "before":
             service.authorize(phone, None)
+        assert service.action("bluetoothConnect")
+        if when == "queued":
+            service.authorize(phone, None)
+        reservation = service.reservation
         await asyncio.gather(*service.tasks)
         backend.items = [replace(phone, connected=True)]
+        if when != "opening":
+            assert service.reservation is reservation
         # A successful connection takes precedence over an expired reservation.
-        service.reserved_until = time.monotonic() - 1
+        service.reservation.expires = time.monotonic() - 1
         await service.refresh()
         assert service.device == backend.items[0]
         assert service.deadline is None
         assert backend.events == []
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("end", ["cancel", "timeout", "audio", "outage"])
+def test_replacement_requires_fresh_audio_authorization(end):
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        backend.items = [phone]
+        service.authorize_pairing(phone, service.pairing_id)
+        await service.refresh()
+        assert service.device is None and service.deadline is not None
+        if end == "audio":
+            service.authorize(phone, service.pairing_id)
+            await service.refresh()
+            assert service.device == phone and service.deadline is None
+            assert backend.events == []
+        else:
+            if end == "outage":
+                service.can_play = lambda: True
+                service.can_connect = lambda: False
+            elif end == "timeout":
+                service.deadline = time.monotonic() - 1
+            else:
+                assert service.action("bluetoothCancel")
+                await asyncio.gather(*service.tasks)
+            await service.refresh()
+            assert service.device is None
+            assert backend.events == [("disconnect", phone.path)]
+            assert backend.items == [replace(phone, connected=False)]
         await service.stop()
 
     asyncio.run(exercise())

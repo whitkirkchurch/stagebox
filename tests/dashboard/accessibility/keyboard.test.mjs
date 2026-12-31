@@ -13,9 +13,10 @@ async function tabTo(page, name) {
 
 for (const scene of states.filter((s) => s.name !== "Wake shield")) {
   check(`keyboard reachability ${scene.file}`, scene, async (page) => {
-    for (const control of await controls(page).all()) {
+    const scope = scene.pairing ? page.getByRole("dialog") : page;
+    for (const control of await controls(scope).all()) {
       if (await control.isDisabled()) continue;
-      await page.keyboard.press("Tab");
+      if (!scene.pairing) await page.keyboard.press("Tab");
       assert.ok(
         await control.evaluate((el) => el === document.activeElement),
         `Tab did not reach ${await control.textContent()}`,
@@ -185,3 +186,13 @@ check(
     );
   },
 );
+
+check("blanking takes focus from pairing", { name: "Sound", sound: true, pairing: true }, async (page, w) => {
+  await api({ messages: [{ id: "stagebox_ui_control", msg: { payload: { page: "Wake shield" } } }] });
+  await settled(w);
+  const wake = page.getByRole("button", { name: "Wake display" });
+  await wake.waitFor();
+  assert.ok(await wake.evaluate(el => el === document.activeElement));
+  await page.keyboard.press("Space");
+  await page.waitForURL("**/dashboard/home");
+});

@@ -201,6 +201,9 @@ if they want that saved entry removed too.
 If someone forgets the receiver on their phone, open **Connect device** and pair again
 from the phone. BlueZ asks Stagebox to authorize replacement of the old bond during
 that window. Stagebox accepts the first eligible request without a kiosk prompt.
+Because the old bond can still appear connected, Stagebox waits for a fresh audio
+service authorization before closing the dialog. Cancellation or expiry disconnects
+an unfinished replacement and keeps the saved bond.
 Use **Forget all devices** in Maintenance only if all saved pairings need clearing.
 Changing the BlueZ re-pairing policy restarts the Bluetooth service and interrupts
 any active Bluetooth audio.

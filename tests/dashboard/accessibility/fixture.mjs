@@ -24,7 +24,7 @@ const config = JSON.parse(
   ]),
 );
 export const states = [
-  ...read("../../acceptance/screenshots/cases.json").filter((scene) => !scene.pairing),
+  ...read("../../acceptance/screenshots/cases.json"),
   { file: "help", name: "Help" },
   { file: "restart", name: "Restart confirm" },
   { file: "unavailable", name: "Lighting unavailable", disconnected: true },
@@ -117,6 +117,12 @@ export function check(name, scene, run, viewport) {
       });
       await configureLightingScene(api, scene);
       await settled(w);
+      if (scene.pairing) {
+        await api({ bluetooth: { setup: true, on: true } });
+        await settled(w);
+        await w.page.getByRole("button", { name: "Connect device", exact: true }).click();
+        await w.page.getByRole("dialog", { name: "Pairing mode" }).waitFor();
+      }
       if (scene.holding) {
         // The gesture timing is covered by acceptance tests; audit its painted state.
         await w.page

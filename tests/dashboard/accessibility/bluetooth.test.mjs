@@ -9,11 +9,8 @@ for (const viewport of [
 ]) {
   check(
     `Bluetooth pairing accessibility at ${viewport.width}px`,
-    { name: "Sound", sound: true },
-    async (page, w) => {
-      await api({ bluetooth: { setup: true, on: true } });
-      await settled(w);
-      await page.getByRole("button", { name: "Connect device", exact: true }).click();
+    { name: "Sound", sound: true, pairing: true },
+    async (page) => {
       const dialog = page.getByRole("dialog", { name: "Pairing mode" });
       await dialog.waitFor();
       const cancel = dialog.getByRole("button", { name: "Cancel", exact: true });
@@ -33,3 +30,17 @@ for (const viewport of [
     viewport,
   );
 }
+
+check(
+  "a saved phone timeout is announced inside the pairing dialog",
+  { name: "Sound", sound: true, pairing: true },
+  async (page, w) => {
+    await api({ bluetooth: { rememberPhone: true, agent: "AuthorizeService" } });
+    await settled(w);
+    const progress = page.getByRole("dialog").getByRole("status");
+    assert.match(await progress.innerText(), /Connecting to/);
+    await api({ bluetooth: { expireReservation: true } });
+    await settled(w);
+    assert.match(await progress.innerText(), /timed out/);
+  },
+);

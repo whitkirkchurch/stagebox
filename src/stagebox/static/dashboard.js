@@ -304,6 +304,11 @@ function phoneName(device) {
     : "your device";
 }
 
+function connectionProgress(bt) {
+  if (bt.candidate) return "Connecting to " + phoneName(bt.candidate) + "…";
+  return bt.message.includes("timed out") ? bt.message : "";
+}
+
 function pairingDialog(bt) {
   const dialog = element("dialog", "stagebox-pairing");
   const title = element("h2", "stagebox-section__title", "Pairing mode");
@@ -319,8 +324,7 @@ function pairingDialog(bt) {
   );
   const progress = element("p");
   progress.setAttribute("role", "status");
-  if (bt.candidate)
-    progress.textContent = "Connecting to " + phoneName(bt.candidate) + "…";
+  progress.textContent = connectionProgress(bt);
   const cancel = button("Cancel", { action: "bluetoothCancel" });
   cancel.disabled = !bt.actions.bluetoothCancel;
   dialog.addEventListener("cancel", (event) => {
@@ -379,13 +383,9 @@ function bluetooth() {
     status.textContent = bt.powerReady
       ? "The sound output is not ready. Please wait and try again."
       : "Turn sound power on and wait for it to be ready before connecting a device.";
-  else if (bt.candidate)
-    status.textContent = "Connecting to " + phoneName(bt.candidate) + "…";
-  else if (
-    bt.message.includes("requires a PIN") ||
-    bt.message.includes("timed out")
-  )
+  else if (bt.message.includes("requires a PIN"))
     status.textContent = bt.message;
+  else if (connectionProgress(bt)) status.textContent = connectionProgress(bt);
   else if (bt.remembered)
     status.textContent =
       "Paired before? Select “" +
@@ -616,7 +616,6 @@ function wakeShield() {
     action({ action: "wake" });
   });
   document.body.append(shield);
-  shield.focus();
 }
 
 function focusPage(preventScroll) {
@@ -709,7 +708,10 @@ function render(next) {
   main.replaceChildren(content);
   navigation.replaceChildren(...(back ? [back] : []));
   navigation.hidden = !back;
-  if (shield) return;
+  if (shield) {
+    shield.focus();
+    return;
+  }
   const dialog = main.querySelector(".stagebox-pairing");
   if (dialog) {
     dialog.showModal();

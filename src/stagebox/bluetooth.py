@@ -5,7 +5,7 @@ import logging
 import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass
-from typing import Protocol
+from typing import Literal, Protocol
 from uuid import uuid4
 
 from stagebox.config import BLUETOOTH_NAME
@@ -21,6 +21,27 @@ class Device:
     paired: bool
     connected: bool
     trusted: bool = False
+
+
+@dataclass
+class Reservation:
+    """One phone owns the receiver until its pairing or audio request completes."""
+
+    device: Device
+    kind: Literal["pair", "replace", "audio"]
+    expires: float
+
+    def accepts(self, device: Device) -> bool:
+        # Paired and Connected can both describe the old bond. Replacement
+        # requires a subsequent BlueZ audio service authorization.
+        return self.device.path == device.path and self.kind != "replace"
+
+    def expired(self, devices: list[Device], now: float) -> bool:
+        return (
+            self.kind == "audio"
+            and now >= self.expires
+            and not any(d.path == self.device.path and d.connected for d in devices)
+        )
 
 
 class BluetoothBackend(Protocol):
@@ -53,8 +74,7 @@ class BluetoothService:
         self.backend: BluetoothBackend | None = None
         self.device: Device | None = None
         self.stopping_device: Device | None = None
-        self.candidate: Device | None = None
-        self.reserved_until: float | None = None
+        self.reservation: Reservation | None = None
         self.deadline: float | None = None
         self.pairing_id: str | None = None
         self.message = "Bluetooth is not configured."
@@ -64,6 +84,10 @@ class BluetoothService:
         self.audio_ready = False
         self.tasks: set[asyncio.Task[None]] = set()
         self.lock = asyncio.Lock()
+
+    @property
+    def candidate(self) -> Device | None:
+        return self.reservation.device if self.reservation else None
 
     def snapshot(self) -> dict[str, object]:
         return {
@@ -99,6 +123,7 @@ class BluetoothService:
         if not self.can_action(action):
             return False
         self.busy = True
+        self.opening_pairing = action == "bluetoothConnect"
         self.message = (
             "Preparing pairing…"
             if action == "bluetoothConnect"
@@ -124,9 +149,10 @@ class BluetoothService:
                         await self.close_pairing()
                         self.message = "Pairing cancelled."
                     return
-                await self.close_pairing()
                 if action == "bluetoothConnect":
-                    self.opening_pairing = True
+                    # Connect is only available with no open window. Reset radio
+                    # visibility without dropping a saved phone's reservation.
+                    await self.backend.pairing(False)
                     if self.shutdown_requested or not self.can_connect():
                         self.message = "Audio is unavailable. Check sound power and try again."
                         return
@@ -148,7 +174,9 @@ class BluetoothService:
                     self.message = (
                         f"Pairing mode. Select {self.name} in your device's Bluetooth settings. No PIN is needed."
                     )
-                elif action == "bluetoothForgetAll":
+                    return
+                await self.close_pairing()
+                if action == "bluetoothForgetAll":
                     for device in await self.backend.devices():
                         await self.backend.remove(device)
                     self.device = None
@@ -172,24 +200,31 @@ class BluetoothService:
     async def close_pairing(self) -> None:
         self.deadline = None
         self.pairing_id = None
-        candidate, self.candidate = self.candidate, None
-        self.reserved_until = None
+        pending, self.reservation = self.reservation, None
         if self.backend:
             await self.backend.pairing(False)
-            if candidate and not self.shutdown_requested and not (self.device and self.device.path == candidate.path):
-                # Bonding may finish after authorization, even if the phone has
-                # already disconnected before the next receiver poll.
-                current = next((d for d in await self.backend.devices() if d.path == candidate.path), None)
-                if current is not None and not current.paired and not self.shutdown_requested:
-                    await self.backend.remove(current)
+            if pending is None or self.shutdown_requested:
+                return
+            path = pending.device.path
+            if self.device and self.device.path == path:
+                return
+            # Re-read after closing visibility. A new bond may have completed
+            # during the radio call and must survive cancellation.
+            current = next((d for d in await self.backend.devices() if d.path == path), None)
+            if current is None or self.shutdown_requested:
+                return
+            if not current.paired:
+                await self.backend.remove(current)
+            elif current.connected and pending.kind == "replace":
+                await self.backend.disconnect(current)
 
     def authorize_pairing(self, device: Device, pairing_id: str | None) -> None:
         # BlueZ also uses the pairing agent when a saved phone asks to replace its bond.
         if self.device or self.deadline is None or time.monotonic() >= self.deadline or pairing_id is None:
             raise PermissionError("Pairing is not open")
-        self.authorize(device, pairing_id)
+        self.authorize(device, pairing_id, pairing=True)
 
-    def authorize(self, device: Device, pairing_id: str | None) -> None:
+    def authorize(self, device: Device, pairing_id: str | None, *, pairing: bool = False) -> None:
         # A reservation is made before any await: competing phones cannot both pair.
         if (
             self.shutdown_requested
@@ -208,9 +243,13 @@ class BluetoothService:
             self.device or self.deadline is None or self.pairing_id is None or time.monotonic() >= self.deadline
         ):
             raise PermissionError("Pairing is not open")
-        self.candidate = device
-        if self.reserved_until is None:
-            self.reserved_until = time.monotonic() + 10
+        kind: Literal["pair", "replace", "audio"] = "audio"
+        if not device.paired:
+            kind = "pair"
+        elif pairing:
+            kind = "replace"
+        if self.reservation is None or self.reservation.kind != kind:
+            self.reservation = Reservation(device, kind, time.monotonic() + 10)
         self.message = f"Connecting to {device.name}…"
         self.changed()
 
@@ -225,17 +264,8 @@ class BluetoothService:
             self.shutdown_requested = True
             await self._shutdown_devices(devices)
             return
-        candidate = self.candidate
-        # A failed saved-phone profile must not monopolise an open pairing window.
-        if (
-            self.reserved_until
-            and time.monotonic() >= self.reserved_until
-            and candidate is not None
-            and (self.deadline is None or candidate.paired)
-            and not any(device.path == candidate.path and device.connected for device in devices)
-        ):
-            self.candidate = None
-            self.reserved_until = None
+        if self.reservation and self.reservation.expired(devices, time.monotonic()):
+            self.reservation = None
             self.message = "Connection timed out. Please try again."
         self.remembered = sum(d.paired for d in devices)
         # Trusted devices bypass Agent1 service authorization. Keep their bonds but
@@ -244,16 +274,17 @@ class BluetoothService:
             if device.paired and device.trusted:
                 await self.backend.untrust(device)
                 device.trusted = False
-        pairing_open = self.deadline is not None and time.monotonic() < self.deadline
+        pairing_open = self.deadline is not None
+        accepting = self.can_connect()
         bonded = [
             d
             for d in devices
             if d.paired
             and d.connected
             # A saved device can briefly show Connected before BlueZ asks to repair its bond.
-            and (not pairing_open or (self.candidate and d.path == self.candidate.path))
+            and (not pairing_open or (self.reservation and self.reservation.accepts(d)))
             and self.can_play()
-            and (self.can_connect() or (self.device and self.device.path == d.path))
+            and (accepting or (self.device and self.device.path == d.path))
         ]
         # Preserve the active connection; remembered phones cannot take it over.
         preferred = self.device or self.candidate
@@ -266,7 +297,13 @@ class BluetoothService:
                 return
             if device.connected and (selected is None or device.path != selected.path):
                 # BlueZ may connect before the agent asks for consent and reserves a phone.
-                if selected is None and pairing_open and (self.candidate is None or device.path == self.candidate.path):
+                if (
+                    selected is None
+                    and self.deadline is not None
+                    and self.can_connect()
+                    and time.monotonic() < self.deadline
+                    and (self.candidate is None or device.path == self.candidate.path)
+                ):
                     continue
                 if device.paired:
                     reason = "receiver occupied" if selected or self.candidate else "sound not ready"

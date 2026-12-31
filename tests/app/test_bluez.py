@@ -63,7 +63,8 @@ def test_agent_rejects_foreign_sender_and_non_audio_service():
         )
         assert bus.sent[-1].message_type == MessageType.METHOD_RETURN
         # A newly bonded candidate may negotiate profiles before the receiver poll.
-        service.device, service.candidate = None, PHONE
+        service.device = None
+        service.authorize(PHONE, None)
 
         await backend.respond(
             request("AuthorizeService", [PHONE.path, "0000110a-0000-1000-8000-00805f9b34fb"], "os"),
@@ -498,10 +499,13 @@ def test_saved_phone_can_replace_its_bond_only_in_the_current_pairing_window(mem
         assert agent.bus.sent[-1].message_type == MessageType.METHOD_RETURN
         assert service.candidate == replace(phone, connected=True)
 
+        await service.refresh()
+        assert service.device is None and service.pairing_id == window
         await service.close_pairing()
         await agent.respond(pairing, None)
         assert agent.bus.sent[-1].error_name == "org.bluez.Error.Rejected"
-        assert radio.items == [replace(phone, connected=True)]
+        assert radio.items == [phone]
+        assert radio.events == [("disconnect", phone.path)]
 
         audio = request("AuthorizeService", [phone.path, "0000110d-0000-1000-8000-00805f9b34fb"], "os")
         await agent.respond(audio, None)
