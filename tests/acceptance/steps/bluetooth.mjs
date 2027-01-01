@@ -18,10 +18,12 @@ const pair = async (w, on = true) => {
   await settled(w);
   await w.page.getByRole('button', { name: 'Disconnect device', exact: true }).waitFor();
 };
-const identified = async (w) => {
-  assert.match(await w.page.locator('.stagebox-bluetooth').innerText(), /Alice’s phone/);
-  assert.doesNotMatch(await w.page.locator('.stagebox-bluetooth').innerText(), /AA:00:00:00:00:01/);
+const checkPhone = async (surface) => {
+  const text = await surface.innerText();
+  assert.match(text, /Alice’s phone/);
+  assert.doesNotMatch(text, /AA:00:00:00:00:01/);
 };
+const identified = (w) => checkPhone(w.page.locator('.stagebox-bluetooth'));
 const ended = async (w) => {
   await settled(w);
   await w.page.getByRole('button', { name: 'Connect device', exact: true, disabled: false }).waitFor();
@@ -78,7 +80,7 @@ const noPin = async (w) => {
 };
 scenario('bluetooth_002', [async (w) => {
   await pairing(w); await bt({ authorize: true }); await settled(w);
-}, async (w) => { await identified(w); await noPin(w); }, async (w) => {
+}, async (w) => { await checkPhone(w.page.getByRole('dialog')); await noPin(w); }, async (w) => {
   await bt({ paired: true }); await settled(w);
 }, identified, async (w) => {
   assert.ok(await w.page.getByRole('button', { name: 'Disconnect device', exact: true }).isEnabled());

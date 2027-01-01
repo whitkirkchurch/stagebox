@@ -305,8 +305,12 @@ function phoneName(device) {
 }
 
 function connectionProgress(bt) {
-  if (bt.candidate) return "Connecting to " + phoneName(bt.candidate) + "…";
-  return bt.message.includes("timed out") ? bt.message : "";
+  if (bt.notice) return bt.notice;
+  if (!bt.connectable)
+    return bt.powerReady
+      ? "The sound output is not ready. Please wait and try again."
+      : "Turn sound power on and wait for it to be ready before connecting a device.";
+  return bt.candidate ? "Connecting to " + phoneName(bt.candidate) + "…" : "";
 }
 
 function pairingDialog() {
@@ -344,6 +348,7 @@ function pairingDialog() {
     },
     update(bt) {
       if (name.textContent !== bt.name) name.textContent = bt.name;
+      instructions.hidden = !bt.connectable;
       countdown.textContent = bt.remaining + " seconds remaining";
       cancel.disabled = !bt.actions.bluetoothCancel;
       if (!dialog.open) {
@@ -366,19 +371,9 @@ function bluetooth() {
   const status = element("p", "stagebox-bluetooth__status");
   status.setAttribute("role", "status");
   root.append(status);
-  const warning = [
-    ["Bluetooth action failed", "Bluetooth action failed. Please try again."],
-    [
-      "Bluetooth cleanup failed",
-      "Could not disconnect the device. Sound is muted while we retry.",
-    ],
-    [
-      "Bluetooth audio unavailable",
-      "Bluetooth audio is unavailable. Please try again.",
-    ],
-  ].find(([prefix]) => bt.message.startsWith(prefix))?.[1];
-  if (warning) {
-    status.textContent = warning;
+  const progress = connectionProgress(bt);
+  if (bt.notice) {
+    status.textContent = bt.notice;
     if (bt.device)
       root.append(element("p", "", "Connected to " + phoneName(bt.device)));
   } else if (!bt.available) status.textContent = "Bluetooth is unavailable.";
@@ -393,13 +388,7 @@ function bluetooth() {
           bt.connectable ? "Waiting for audio…" : "Sound is unavailable.",
         ),
       );
-  } else if (!bt.connectable)
-    status.textContent = bt.powerReady
-      ? "The sound output is not ready. Please wait and try again."
-      : "Turn sound power on and wait for it to be ready before connecting a device.";
-  else if (bt.message.includes("requires a PIN"))
-    status.textContent = bt.message;
-  else if (connectionProgress(bt)) status.textContent = connectionProgress(bt);
+  } else if (progress) status.textContent = progress;
   else if (bt.remembered)
     status.textContent =
       "Paired before? Select “" +

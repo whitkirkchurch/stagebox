@@ -48,3 +48,39 @@ check(
     assert.match(await progress.innerText(), /timed out/);
   },
 );
+
+check(
+  "pairing announces output loss and restores instructions on recovery",
+  { name: "Sound", sound: true, pairing: true },
+  async (page, w) => {
+    const dialog = page.getByRole("dialog");
+    const progress = dialog.getByRole("status");
+    await api({ bluetooth: { gainPending: true } });
+    await settled(w);
+    assert.match(await progress.innerText(), /output is not ready/);
+    assert.doesNotMatch(await dialog.innerText(), /Open Bluetooth settings/);
+    await api({ bluetooth: { tick: true } });
+    await settled(w);
+    assert.equal(await progress.innerText(), "");
+    assert.match(await dialog.innerText(), /Open Bluetooth settings/);
+  },
+);
+
+check(
+  "failed disconnect remains visible through routine audio updates",
+  { name: "Sound", sound: true, pairing: true },
+  async (page, w) => {
+    await api({ bluetooth: { authorize: true, paired: true, fail: true } });
+    await settled(w);
+    await page.getByRole("button", { name: "Disconnect device" }).click();
+    const section = page.locator(".stagebox-bluetooth");
+    await section.getByText(/action failed/).waitFor();
+    await api({ bluetooth: { route: true } });
+    await settled(w);
+    assert.match(await section.innerText(), /action failed/);
+    assert.match(await section.innerText(), /Alice’s phone/);
+    await api({ bluetooth: { drop: true } });
+    await settled(w);
+    assert.doesNotMatch(await section.innerText(), /action failed/);
+  },
+);

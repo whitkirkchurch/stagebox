@@ -167,11 +167,7 @@ class BlueZ:
             signature = ""
             body: list[Any] = []
             if member in ("Cancel", "Release"):
-                async with self.service.lock:
-                    if pairing_id is not None and self.service.pairing_id == pairing_id:
-                        await self.service.close_pairing()
-                        self.service.message = "Pairing cancelled. Tap Connect device to try again."
-                        self.service.changed()
+                await self.service.cancel_from_agent(pairing_id)
             else:
                 device = next((d for d in await self.devices() if d.path == message.body[0]), None)
                 if device is None:
@@ -197,13 +193,7 @@ class BlueZ:
                     self.service.authorize_pairing(device, pairing_id)
                 elif member in ("RequestPinCode", "RequestPasskey", "DisplayPasskey", "DisplayPinCode"):
                     self.service.authorize_pairing(device, pairing_id)
-                    async with self.service.lock:
-                        if self.service.pairing_id == pairing_id:
-                            await self.service.close_pairing()
-                            self.service.message = (
-                                "This device requires a PIN. Use a phone that supports pairing without a PIN."
-                            )
-                            self.service.changed()
+                    await self.service.cancel_from_agent(pairing_id, requires_pin=True)
                     raise PermissionError("PIN-based pairing is not supported")
                 else:
                     raise PermissionError("Unsupported pairing request")
