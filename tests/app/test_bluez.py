@@ -467,6 +467,7 @@ def test_phone_cancellation_closes_current_window_and_clears_connecting_feedback
         assert service.deadline is None and service.candidate is None
         assert radio.windows[-1] is False and unpaired.path in radio.removed
         assert "cancelled" in service.message
+        assert service.snapshot()["notice"] == service.message
         await service.stop()
 
     asyncio.run(exercise())
@@ -510,6 +511,51 @@ def test_saved_phone_can_replace_its_bond_only_in_the_current_pairing_window(mem
         audio = request("AuthorizeService", [phone.path, "0000110d-0000-1000-8000-00805f9b34fb"], "os")
         await agent.respond(audio, None)
         assert agent.bus.sent[-1].message_type == MessageType.METHOD_RETURN
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("arrival", ["queued", "lookup", "before-cancel"])
+def test_audio_request_must_follow_latest_bond_decision(arrival):
+    from test_bluetooth import ready
+
+    async def exercise():
+        service, radio = await ready()
+        radio.items = [PHONE]
+        agent = BlueZ(service, "hci0", service.name)
+        agent.bus = Bus()
+        agent.owner = ":1.42"
+        started, resume = asyncio.Event(), asyncio.Event()
+
+        async def lookup():
+            started.set()
+            await resume.wait()
+            return [PHONE]
+
+        agent.devices = lookup
+        audio = request("AuthorizeService", [PHONE.path, "0000110d-0000-1000-8000-00805f9b34fb"], "os")
+        if arrival == "before-cancel":
+            service.authorize_pairing(PHONE, service.pairing_id)
+        assert agent.handle(audio)
+        if arrival != "queued":
+            await started.wait()
+        if arrival == "before-cancel":
+            await service.close_pairing()
+        else:
+            service.authorize_pairing(PHONE, service.pairing_id)
+        resume.set()
+        await asyncio.gather(*agent.tasks)
+        assert agent.bus.sent[-1].message_type == MessageType.ERROR
+        await service.refresh()
+        assert service.device is None
+        assert service.snapshot()["pairing"] == (arrival != "before-cancel")
+
+        await agent.respond(audio, service.pairing_id)
+        assert agent.bus.sent[-1].message_type == MessageType.METHOD_RETURN
+        radio.items = [PHONE]
+        await service.refresh()
+        assert service.device == PHONE
         await service.stop()
 
     asyncio.run(exercise())

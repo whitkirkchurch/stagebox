@@ -207,6 +207,9 @@ service authorization before closing the dialog. Cancellation or expiry disconne
 unclaimed links and unfinished replacements while keeping saved bonds. After each
 radio change the receiver checks the current connections and authorizations again.
 If cleanup fails, the receiver retries before accepting another connection.
+A late link from a cancelled replacement cannot claim the receiver. That phone
+can reconnect normally once it makes a fresh audio request. Other saved phones
+remain eligible to reconnect while the receiver is free.
 Use **Forget all devices** in Maintenance only if all saved pairings need clearing.
 Changing the BlueZ re-pairing policy restarts the Bluetooth service and interrupts
 any active Bluetooth audio.

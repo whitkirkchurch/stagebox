@@ -929,3 +929,35 @@ def test_slow_disconnect_of_an_extra_phone_keeps_only_live_playback(active_remai
         await service.stop()
 
     asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("closing", ["cancel", "timeout"])
+def test_late_replacement_needs_fresh_audio_but_other_saved_phones_are_free_to_connect(closing):
+    async def exercise():
+        service, backend = await ready()
+        saved = replace(PHONE, paired=True)
+        backend.items = [saved]
+        service.authorize_pairing(saved, service.pairing_id)
+        if closing == "cancel":
+            assert service.action("bluetoothCancel")
+            await asyncio.gather(*service.tasks)
+        else:
+            service.deadline = time.monotonic() - 1
+            await service.refresh()
+
+        late = replace(saved, connected=True)
+        other = replace(OTHER, paired=True, connected=True)
+        backend.items = [late, other]
+        await service.refresh()
+        assert service.device == other
+        assert backend.items == [saved, other]
+        backend.items = [late]
+        await service.refresh()
+        assert service.device is None and backend.items == [saved]
+        service.authorize(saved, None)
+        backend.items = [late]
+        await service.refresh()
+        assert service.device == late and not backend.removed
+        await service.stop()
+
+    asyncio.run(exercise())

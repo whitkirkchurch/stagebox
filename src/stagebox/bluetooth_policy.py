@@ -1,6 +1,7 @@
 """Decide the next Bluetooth operation from a single observation of the radio."""
 
-from dataclasses import dataclass
+from collections.abc import Collection
+from dataclasses import dataclass, field
 from typing import Literal
 
 
@@ -33,6 +34,24 @@ class Reservation:
             and now >= self.expires
             and not any(d.path == self.device.path and d.connected for d in devices)
         )
+
+
+@dataclass
+class BondReplacements:
+    """A replacement can outlive both the pairing window and the radio link."""
+
+    generation: int = 0
+    pending: dict[str, int] = field(default_factory=dict)
+
+    def guard(self, path: str) -> None:
+        # Approval and cancellation each invalidate earlier audio requests.
+        self.generation += 1
+        self.pending[path] = self.generation
+
+    def authorize_audio(self, path: str, arrival: int) -> None:
+        if arrival < self.pending.get(path, 0):
+            raise PermissionError("Audio request predates the current bond decision")
+        self.pending.pop(path, None)
 
 
 @dataclass(frozen=True)
@@ -77,6 +96,7 @@ def connection_step(
     reservation: Reservation | None,
     pairing: bool,
     accepting: bool,
+    awaiting_audio: Collection[str],
 ) -> RadioChange | Device | None:
     """Return one radio change OR the phone to route once the radio is settled."""
     # Trusted phones bypass Agent1 service authorization.
@@ -90,7 +110,9 @@ def connection_step(
         if reservation:
             selected = next((d for d in connected if reservation.accepts(d)), None)
         elif not pairing:
-            selected = min(connected, key=lambda d: d.address, default=None)
+            # A cancelled repair may report Connected after cleanup finished.
+            saved = (d for d in connected if d.path not in awaiting_audio)
+            selected = min(saved, key=lambda d: d.address, default=None)
 
     for device in devices:
         if not device.connected or device is selected:

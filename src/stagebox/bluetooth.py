@@ -8,8 +8,8 @@ from dataclasses import asdict
 from typing import Literal, Protocol
 from uuid import uuid4
 
+from stagebox.bluetooth_policy import BondReplacements, PairingCleanup, RadioChange, Reservation, connection_step
 from stagebox.bluetooth_policy import Device as Device
-from stagebox.bluetooth_policy import PairingCleanup, RadioChange, Reservation, connection_step
 from stagebox.config import BLUETOOTH_NAME
 
 logger = logging.getLogger(__name__)
@@ -50,6 +50,7 @@ class BluetoothService:
         self.device: Device | None = None
         self.stopping_device: Device | None = None
         self.reservation: Reservation | None = None
+        self.replacements = BondReplacements()
         self.cleanup: PairingCleanup | None = None
         self.deadline: float | None = None
         self.pairing_id: str | None = None
@@ -162,6 +163,7 @@ class BluetoothService:
                     for device in await self.backend.devices():
                         await self.backend.remove(device)
                     self.device = None
+                    self.replacements.pending.clear()
                     self.remembered = 0
                     self.audio_ready = False
                     self.message = "All devices disconnected and forgotten."
@@ -186,17 +188,18 @@ class BluetoothService:
                 return
             await self.close_pairing()
             if requires_pin:
-                self.notice = self.message = (
-                    "This device requires a PIN. Use a phone that supports pairing without a PIN."
-                )
+                reason = "This device requires a PIN. Use a phone that supports pairing without a PIN."
             else:
-                self.message = "Pairing cancelled. Tap Connect device to try again."
+                reason = "Pairing cancelled. Tap Connect device to try again."
+            self.notice = self.message = reason
             self.changed()
 
     async def close_pairing(self) -> None:
         self.notice = ""
         if self.deadline is not None and not self.device and not self.shutdown_requested:
             self.cleanup = PairingCleanup(self.reservation)
+        if self.reservation and self.reservation.kind == "replace":
+            self.replacements.guard(self.reservation.device.path)
         self.deadline = None
         self.pairing_id = None
         self.reservation = None
@@ -245,7 +248,9 @@ class BluetoothService:
         # A saved phone asking to replace its bond also needs an open window.
         self.authorize(device, pairing_id, pairing=True)
 
-    def authorize(self, device: Device, pairing_id: str | None, *, pairing: bool = False) -> None:
+    def authorize(
+        self, device: Device, pairing_id: str | None, *, pairing: bool = False, arrival: int | None = None
+    ) -> None:
         # A reservation is made before any await: competing phones cannot both pair.
         now = time.monotonic()
         if (pairing or not device.paired) and (
@@ -271,6 +276,9 @@ class BluetoothService:
             kind = "pair"
         elif pairing:
             kind = "replace"
+            self.replacements.guard(device.path)
+        else:
+            self.replacements.authorize_audio(device.path, self.replacements.generation if arrival is None else arrival)
         if self.reservation is None or self.reservation.kind != kind:
             self.reservation = Reservation(device, kind, now + 10)
         self.notice = ""
@@ -301,6 +309,7 @@ class BluetoothService:
             reservation=self.reservation,
             pairing=self.deadline is not None,
             accepting=self.can_connect(),
+            awaiting_audio=self.replacements.pending,
         )
 
     async def refresh(self) -> None:

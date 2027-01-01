@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from collections.abc import Coroutine
 from typing import Any
 
 from dbus_fast import Message, MessageType, Variant
@@ -160,7 +161,11 @@ class BlueZ:
         task.add_done_callback(self.tasks.discard)
         return True
 
-    async def respond(self, message: Message, pairing_id: str | None) -> None:
+    def respond(self, message: Message, pairing_id: str | None) -> Coroutine[Any, Any, None]:
+        # Capture arrival synchronously, before task scheduling or device lookup.
+        return self._respond(message, pairing_id, self.service.replacements.generation)
+
+    async def _respond(self, message: Message, pairing_id: str | None, arrival: int) -> None:
         assert self.bus is not None
         try:
             member = message.member
@@ -188,7 +193,7 @@ class BlueZ:
                         # requiring a poll to have already observed its connection.
                         # Bonded profiles are independent of the completed pairing
                         # window; new bonding requests still use their arrival epoch.
-                        self.service.authorize(device, self.service.pairing_id)
+                        self.service.authorize(device, self.service.pairing_id, arrival=arrival)
                 elif member in ("RequestConfirmation", "RequestAuthorization"):
                     self.service.authorize_pairing(device, pairing_id)
                 elif member in ("RequestPinCode", "RequestPasskey", "DisplayPasskey", "DisplayPinCode"):
