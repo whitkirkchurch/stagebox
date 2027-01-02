@@ -132,7 +132,7 @@
    <FixtureVal ID="7">1,255,2,255,3,255</FixtureVal>
   </Function>
   <Function ID="8" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence together fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -155,7 +155,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="9" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence together fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -224,7 +224,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="12" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence mixed fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -247,7 +247,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="13" Type="RGBMatrix" Name="Stagebox hall mixer rainbow sequence mixed fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -316,7 +316,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="16" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random together fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -339,7 +339,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="17" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random together fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -408,7 +408,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="20" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random mixed fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -431,7 +431,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="21" Type="RGBMatrix" Name="Stagebox hall mixer rainbow random mixed fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -500,7 +500,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="24" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence together fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -523,7 +523,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="25" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence together fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -592,7 +592,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="28" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence mixed fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -615,7 +615,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="29" Type="RGBMatrix" Name="Stagebox hall mixer rgb sequence mixed fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -684,7 +684,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="32" Type="RGBMatrix" Name="Stagebox hall mixer rgb random together fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -707,7 +707,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="33" Type="RGBMatrix" Name="Stagebox hall mixer rgb random together fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -776,7 +776,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="36" Type="RGBMatrix" Name="Stagebox hall mixer rgb random mixed fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -799,7 +799,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="37" Type="RGBMatrix" Name="Stagebox hall mixer rgb random mixed fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -868,7 +868,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="40" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence together fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -891,7 +891,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="41" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence together fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -960,7 +960,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="44" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence mixed fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -983,7 +983,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="45" Type="RGBMatrix" Name="Stagebox hall mixer spooky sequence mixed fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -1052,7 +1052,7 @@
    <Property Name="order" Value="Sequence" />
   </Function>
   <Function ID="48" Type="RGBMatrix" Name="Stagebox hall mixer spooky random together fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -1075,7 +1075,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="49" Type="RGBMatrix" Name="Stagebox hall mixer spooky random together fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -1144,7 +1144,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="52" Type="RGBMatrix" Name="Stagebox hall mixer spooky random mixed fade slow">
-   <Speed FadeIn="5000" FadeOut="5000" Duration="1500" />
+   <Speed FadeIn="5000" FadeOut="5000" Duration="6500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>
@@ -1167,7 +1167,7 @@
    <Property Name="order" Value="Random" />
   </Function>
   <Function ID="53" Type="RGBMatrix" Name="Stagebox hall mixer spooky random mixed fade fast">
-   <Speed FadeIn="500" FadeOut="500" Duration="500" />
+   <Speed FadeIn="400" FadeOut="400" Duration="500" />
    <Direction>Forward</Direction>
    <RunOrder>Loop</RunOrder>
    <Algorithm Type="Script">Selectable Colour Cycle</Algorithm>

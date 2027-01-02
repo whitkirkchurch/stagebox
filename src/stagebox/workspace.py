@@ -3,15 +3,13 @@
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from stagebox.config import DashboardConfig
-from stagebox.cycles import CYCLE_COLOURS, CYCLE_PALETTES
+from stagebox.config import ColourMixer, DashboardConfig
+from stagebox.cycles import CYCLE_COLOURS
 from stagebox.functions import Function
 
 NS = "http://www.qlcplus.org/Workspace"
 ET.register_namespace("", NS)
 
-SLOW_SEQUENCE_DURATION_MS = 1500  # 40 BPM
-FAST_SEQUENCE_DURATION_MS = 500  # 120 BPM
 BRIGHTNESS_FADE_IN_MS = 500
 BRIGHTNESS_FADE_OUT_MS = 750
 
@@ -64,16 +62,24 @@ def channel_map(fixture: ET.Element, definitions: list[ET.Element]) -> tuple[int
 
 
 def function_xml(
-    function: Function, identity: int, group: ET.Element, members: dict[int, tuple[int, int, int, int]]
+    function: Function,
+    identity: int,
+    group: ET.Element,
+    members: dict[int, tuple[int, int, int, int]],
+    mixer: ColourMixer,
 ) -> ET.Element:
     node = ET.Element(
         "Function", ID=str(identity), Type="RGBMatrix" if function.choices else "Scene", Name=function.name
     )
     if function.choices:
         choices = function.choices
-        slow, fade = choices["speed"] == "slow", choices["transition"] == "fade"
-        duration = SLOW_SEQUENCE_DURATION_MS if slow else FAST_SEQUENCE_DURATION_MS
-        transition = (5000 if slow else 500) if fade else 0
+        speed = next(value for name, value in mixer.speeds.items() if name.lower() == choices["speed"])
+        if choices["transition"] == "fade":
+            transition = speed.fadeMs
+            duration = transition + speed.holdMs
+        else:
+            transition = 0
+            duration = speed.snapMs
         ET.SubElement(node, "Speed", FadeIn=str(transition), FadeOut=str(transition), Duration=str(duration))
         ET.SubElement(node, "Direction").text = "Forward"
         ET.SubElement(node, "RunOrder").text = "Loop"
@@ -81,7 +87,7 @@ def function_xml(
         ET.SubElement(node, "Color", Index="0").text = "4294901760"
         ET.SubElement(node, "ControlMode").text = "RGB"
         ET.SubElement(node, "FixtureGroup").text = group.attrib["ID"]
-        palette = next(colours for name, colours in CYCLE_PALETTES.items() if name.lower() == choices["palette"])
+        palette = next(colours for name, colours in mixer.palettes.items() if name.lower() == choices["palette"])
         props = {
             "enable" + colour[0].upper() + colour[1:]: "On" if colour in palette else "Off" for colour in CYCLE_COLOURS
         }
@@ -164,7 +170,7 @@ def generate_functions(config: DashboardConfig, root: ET.Element, fixtures: Path
             identity, next_id = next_id, next_id + 1
             index = next((i for i, node in enumerate(engine) if node.tag in ("Monitor", "VideoCapture")), len(engine))
         group, members = bindings[function.zone]
-        engine.insert(index, function_xml(function, identity, group, members))
+        engine.insert(index, function_xml(function, identity, group, members, config.colourMixer))
 
 
 def patch_artnet_bulbs(root: ET.Element, bulbs: dict[str, str], source_ip: str) -> None:

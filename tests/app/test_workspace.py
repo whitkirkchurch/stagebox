@@ -88,14 +88,15 @@ def test_brightness_and_colour_write_separate_channels_with_warm_stage_white(wor
             assert {
                 name[6:].lower() for name, value in props.items() if name.startswith("enable") and value == "On"
             } == {"red", "green", "warmwhite"}
-        assert node.find("Speed").get("FadeIn") == (
-            "0"
-            if function.choices["transition"] == "snap"
-            else "5000"
-            if function.choices["speed"] == "slow"
-            else "500"
-        )
-        assert node.find("Speed").get("Duration") == ("1500" if function.choices["speed"] == "slow" else "500")
+        speed = node.find("Speed").attrib
+        transition, duration = {
+            ("slow", "fade"): (5000, 6500),
+            ("slow", "snap"): (0, 1500),
+            ("fast", "fade"): (400, 500),
+            ("fast", "snap"): (0, 500),
+        }[function.choices["speed"], function.choices["transition"]]
+        assert speed == {"FadeIn": str(transition), "FadeOut": str(transition), "Duration": str(duration)}
+        assert max(int(speed["FadeIn"]), int(speed["FadeOut"])) < int(speed["Duration"])
 
 
 @pytest.mark.parametrize("problem", ["group", "shared", "definition", "mode", "channel"])
@@ -192,3 +193,37 @@ def test_integrity_hook_detects_and_generator_repairs_script_palette_drift(works
     subprocess.run(command, check=True, capture_output=True)
     assert script.read_text() == original
     subprocess.run([*command, "--check"], check=True, capture_output=True)
+
+
+def test_site_mixer_options_drive_generated_cues(workspace):
+    from stagebox.config import DashboardConfig
+
+    data = dashboard().model_dump()
+    data["colourMixer"]["palettes"]["Rainbow"] = ["red", "orange", "yellow", "green", "cyan", "blue", "purple"]
+    data["colourMixer"]["speeds"]["Medium"] = {"fadeMs": 2000, "holdMs": 500, "snapMs": 1000}
+    data["zones"][1]["colours"][-1]["mixer"]["speed"] = "medium"
+    config = DashboardConfig.model_validate(data)
+    generate(config, workspace, FIXTURES)
+
+    from stagebox.lighting import LightingService
+
+    lighting = LightingService(config)
+    lighting.mixer_choices["hall-mix"]["speed"] = "fast"
+    lighting.reset_mixers(power_cycle=True)
+    assert lighting.mixer_choices["hall-mix"]["speed"] == "medium"
+
+    scene = config.find_scene("hall-mix")
+    assert scene is not None and scene.defaults is not None
+    name = scene.cue_for({**scene.defaults, "speed": "medium"})
+    functions = {node.get("Name"): node for node in read_xml(workspace).findall("Engine/Function")}
+    node = functions[name]
+    assert node.find("Speed").attrib == {"FadeIn": "2000", "FadeOut": "2000", "Duration": "2500"}
+    assert {prop.get("Name") for prop in node.findall("Property") if prop.get("Value") == "On"} == {
+        "enableRed",
+        "enableOrange",
+        "enableYellow",
+        "enableGreen",
+        "enableCyan",
+        "enableBlue",
+        "enablePurple",
+    }

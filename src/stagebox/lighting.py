@@ -5,7 +5,6 @@ from dataclasses import dataclass
 
 from stagebox.clock import Clock, SystemClock
 from stagebox.config import DashboardConfig, Layer, Scene
-from stagebox.cycles import CYCLE_CHOICES
 from stagebox.state import QlcCommand
 
 
@@ -221,7 +220,8 @@ class LightingService:
             return False, []
         choices = self.mixer_choices[scene.id].copy()
         if field:
-            if field not in CYCLE_CHOICES or value not in (option.lower() for option in CYCLE_CHOICES[field]):
+            options = self.config.colourMixer.choices.get(field, ())
+            if value not in (option.lower() for option in options):
                 return False, []
             choices[field] = value
         previous = self.mixer_choices[scene.id]

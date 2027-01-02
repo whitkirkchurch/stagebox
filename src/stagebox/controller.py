@@ -149,9 +149,15 @@ class Controller:
         previous_preferences = self.lighting.colour_preferences
         previous_choices = self.lighting.mixer_choices
         self.lighting.reset_mixers()
-        for scene in config.dashboard.scenes:
-            if scene.mixer and scene.id in previous_choices:
-                self.lighting.mixer_choices[scene.id] = previous_choices[scene.id]
+        mixer_options = config.dashboard.colourMixer.choices
+        for scene_id, defaults in self.lighting.mixer_choices.items():
+            saved = previous_choices.get(scene_id, {})
+            defaults.update(
+                (field, option.lower())
+                for field, options in mixer_options.items()
+                for option in options
+                if saved.get(field) == option.lower()
+            )
         for zone in config.dashboard.zones:
             preference = previous_preferences.get(zone.id)
             selected = config.dashboard.find_scene(preference) if preference else None
