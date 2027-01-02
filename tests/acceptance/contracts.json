@@ -2500,7 +2500,7 @@
     "steps": [
       "Sound has a configured Pi Bluetooth receiver",
       "I tap Connect device",
-      "pairing mode names Whitkirk Community Centre and shows a countdown and Cancel pairing",
+      "a pairing dialog names Whitkirk Community Centre with instructions, a countdown and only Cancel",
       "Connect device is disabled until pairing finishes"
     ],
     "parameters": {}
@@ -2509,9 +2509,9 @@
     "feature": "bluetooth",
     "steps": [
       "a phone requests pairing in an open window",
-      "the phone name and address appear without a PIN keypad or confirmation button",
+      "the phone name appears without an address, a PIN keypad or confirmation button",
       "the phone completes pairing without touchscreen confirmation",
-      "the connected phone is identified by name and address",
+      "the connected phone is identified by name without its address",
       "Connect device becomes Disconnect device and pairing mode closes without a modal"
     ],
     "parameters": {}
@@ -2554,7 +2554,7 @@
       "the phone loses its connection",
       "the receiver has no active phone and still remembers its bond",
       "that saved phone reconnects while the receiver is free",
-      "the connected phone is identified by name and address"
+      "the connected phone is identified by name without its address"
     ],
     "parameters": {}
   },

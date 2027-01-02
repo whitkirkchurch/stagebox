@@ -403,6 +403,10 @@ class ReceiverFixture:
         if data.get("drop"):
             self.backend.items = [replace(PHONE, paired=True, connected=False)]
             await service.refresh()
+        if data.get("expireReservation"):
+            assert service.reservation is not None
+            service.reservation.expires = time.monotonic() - 1
+            await service.refresh()
         if data.get("expire"):
             service.deadline = time.monotonic() - 1
             await service.refresh()

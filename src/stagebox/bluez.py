@@ -2,6 +2,7 @@
 
 import asyncio
 import logging
+from collections.abc import Coroutine
 from typing import Any
 
 from dbus_fast import Message, MessageType, Variant
@@ -160,18 +161,18 @@ class BlueZ:
         task.add_done_callback(self.tasks.discard)
         return True
 
-    async def respond(self, message: Message, pairing_id: str | None) -> None:
+    def respond(self, message: Message, pairing_id: str | None) -> Coroutine[Any, Any, None]:
+        # Capture arrival synchronously, before task scheduling or device lookup.
+        return self._respond(message, pairing_id, self.service.replacements.generation)
+
+    async def _respond(self, message: Message, pairing_id: str | None, arrival: int) -> None:
         assert self.bus is not None
         try:
             member = message.member
             signature = ""
             body: list[Any] = []
             if member in ("Cancel", "Release"):
-                async with self.service.lock:
-                    if pairing_id is not None and self.service.pairing_id == pairing_id:
-                        await self.service.close_pairing()
-                        self.service.message = "Pairing cancelled. Tap Connect device to try again."
-                        self.service.changed()
+                await self.service.cancel_from_agent(pairing_id)
             else:
                 device = next((d for d in await self.devices() if d.path == message.body[0]), None)
                 if device is None:
@@ -192,18 +193,12 @@ class BlueZ:
                         # requiring a poll to have already observed its connection.
                         # Bonded profiles are independent of the completed pairing
                         # window; new bonding requests still use their arrival epoch.
-                        self.service.authorize(device, self.service.pairing_id)
+                        self.service.authorize(device, self.service.pairing_id, arrival=arrival)
                 elif member in ("RequestConfirmation", "RequestAuthorization"):
-                    self.service.authorize(device, pairing_id)
+                    self.service.authorize_pairing(device, pairing_id)
                 elif member in ("RequestPinCode", "RequestPasskey", "DisplayPasskey", "DisplayPinCode"):
-                    self.service.authorize(device, pairing_id)
-                    async with self.service.lock:
-                        if self.service.pairing_id == pairing_id:
-                            await self.service.close_pairing()
-                            self.service.message = (
-                                "This device requires a PIN. Use a phone that supports pairing without a PIN."
-                            )
-                            self.service.changed()
+                    self.service.authorize_pairing(device, pairing_id)
+                    await self.service.cancel_from_agent(pairing_id, requires_pin=True)
                     raise PermissionError("PIN-based pairing is not supported")
                 else:
                     raise PermissionError("Unsupported pairing request")

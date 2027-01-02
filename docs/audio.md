@@ -157,10 +157,11 @@ One persistent read-only PipeWire monitor tracks source replacement, output loss
 disconnects. Stable playback no longer starts four graph-dump processes per second or repeatedly
 rewrites trust/pairability. The same limiter guard applies to every monitored snapshot.
 
-Sound's Bluetooth section opens a bounded pairing window and shows its countdown. Select
-**Stagebox** on the phone: the first phone is accepted automatically using BlueZ's
-`NoInputNoOutput` / Just Works pairing, without a touchscreen PIN or confirmation step. The phone
-may still show its own Pair prompt. The connecting/connected phone's name and address appear inline.
+On Sound, tap **Connect device** to open the pairing dialog. Select the name shown
+in the dialog in your phone's Bluetooth settings before the countdown ends. Stagebox
+accepts the first phone automatically using BlueZ's `NoInputNoOutput` / Just Works pairing.
+The phone may show its own Pair prompt. **Cancel** is the only touchscreen control in
+the dialog. Sound shows the phone's name and hides its hardware address.
 Devices requiring legacy PIN entry are rejected with a clear message rather than opening a PIN UI.
 Pairing closes on success, cancellation, timeout and application shutdown. BlueZ also enforces the
 configured pairable/discoverable timeout if the application stops unexpectedly. Delayed agent
@@ -197,6 +198,21 @@ the saved-device count and **Forget all devices**. That action disconnects devic
 and deletes every Pi-side bond. It is rejected outside an authorized Maintenance session. Bluetooth
 cannot remove the corresponding entry from a phone's My Devices list; users must forget it there
 if they want that saved entry removed too.
+
+If someone forgets the receiver on their phone, open **Connect device** and pair again
+from the phone. BlueZ asks Stagebox to authorize replacement of the old bond during
+that window. Stagebox accepts the first eligible request without a kiosk prompt.
+Because the old bond can still appear connected, Stagebox waits for a fresh audio
+service authorization before closing the dialog. Cancellation or expiry disconnects
+unclaimed links and unfinished replacements while keeping saved bonds. After each
+radio change the receiver checks the current connections and authorizations again.
+If cleanup fails, the receiver retries before accepting another connection.
+A late link from a cancelled replacement cannot claim the receiver. That phone
+can reconnect normally once it makes a fresh audio request. Other saved phones
+remain eligible to reconnect while the receiver is free.
+Use **Forget all devices** in Maintenance only if all saved pairings need clearing.
+Changing the BlueZ re-pairing policy restarts the Bluetooth service and interrupts
+any active Bluetooth audio.
 
 Audio-profile authorization reserves the first bonded phone even if BlueZ has not yet marked
 it connected. The allowlist includes BlueZ's Advanced Audio Distribution authorization UUID

@@ -323,6 +323,11 @@ try {
             .isEnabled(),
         );
       }
+      if (scene.pairing) {
+        await api({ bluetooth: { setup: true, on: true } });
+        await page.getByRole("button", { name: "Connect device", exact: true }).click();
+        await page.getByRole("dialog", { name: "Pairing mode" }).waitFor();
+      }
       const snapshot = await api({});
       assert.equal(
         snapshot.records.some((r) => r.id === "stagebox_exec_system_reboot"),

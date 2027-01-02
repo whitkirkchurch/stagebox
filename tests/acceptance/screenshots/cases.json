@@ -22,6 +22,15 @@
     "sound": true
   },
   {
+    "file": "bluetooth-pairing",
+    "description": "Bluetooth pairing dialog with phone instructions, a countdown and Cancel.",
+    "page": "sound",
+    "name": "Sound",
+    "lighting": true,
+    "sound": true,
+    "pairing": true
+  },
+  {
     "file": "lighting-off",
     "description": "Lighting idle and ready to start a scene.",
     "page": "lights",

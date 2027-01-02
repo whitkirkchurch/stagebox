@@ -1,7 +1,9 @@
 import asyncio
 import json
 import subprocess
+from unittest.mock import Mock
 
+import pytest
 from dbus_fast import Message
 from test_web import application
 
@@ -241,7 +243,8 @@ def test_daemon_restart_re_registers_the_touchscreen_pairing_agent(monkeypatch):
     asyncio.run(exercise())
 
 
-def test_a_disconnect_during_graph_startup_cannot_route_the_old_phone(monkeypatch):
+@pytest.mark.parametrize(("phase", "change"), [("graph", "disconnect"), ("spawn", "disconnect"), ("spawn", "shutdown")])
+def test_audio_startup_cannot_route_a_stale_phone(monkeypatch, phase, change):
     async def exercise():
         controller, _, _, _ = application()
         controller.config.site.audio = AudioConfig(runtime_dir="/run/test-audio", sink="limited")
@@ -251,9 +254,12 @@ def test_a_disconnect_during_graph_startup_cannot_route_the_old_phone(monkeypatc
         receiver = BluetoothReceiver(controller)
         started, resume = asyncio.Event(), asyncio.Event()
 
+        process = Mock(spec=asyncio.subprocess.Process, returncode=None)
+
         async def graph_read():
-            started.set()
-            await resume.wait()
+            if phase == "graph":
+                started.set()
+                await resume.wait()
             return OUTPUTS + [
                 {
                     "id": 42,
@@ -262,16 +268,29 @@ def test_a_disconnect_during_graph_startup_cannot_route_the_old_phone(monkeypatc
                 }
             ]
 
-        async def unexpected(*args, **kwargs):
-            raise AssertionError("Disconnected phone must not start an audio process")
+        async def spawn(*args, **kwargs):
+            assert phase == "spawn", "Disconnected phone must not start an audio process"
+            started.set()
+            await resume.wait()
+            return process
 
         receiver.graph.read = graph_read
-        monkeypatch.setattr(asyncio, "create_subprocess_exec", unexpected)
+        monkeypatch.setattr(asyncio, "create_subprocess_exec", spawn)
         routing = asyncio.create_task(receiver.route_audio())
-        await started.wait()
-        controller.bluetooth.device = None
+        await asyncio.wait_for(started.wait(), 1)
+        if change == "shutdown":
+            controller.bluetooth.request_shutdown()
+            await receiver.stop_audio()
+        else:
+            controller.bluetooth.device = None
+        message = controller.bluetooth.message
         resume.set()
         await routing
+        if phase == "spawn":
+            process.kill.assert_called_once()
+            process.wait.assert_awaited_once()
         assert receiver.process is None and not controller.bluetooth.audio_ready
+        assert receiver.source is None and receiver.source_id is None
+        assert controller.bluetooth.message == message
 
     asyncio.run(exercise())

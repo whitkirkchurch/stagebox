@@ -6,6 +6,7 @@ import subprocess
 from contextlib import suppress
 
 from stagebox.audio import pipewire_environment, verify_graph
+from stagebox.bluetooth import Device
 from stagebox.bluez import BlueZ
 from stagebox.controller import Controller
 from stagebox.pipewire import PipeWireGraph
@@ -31,6 +32,16 @@ class BluetoothReceiver:
         self.process, self.source, self.source_id = None, None, None
         self.controller.bluetooth.audio_ready = False
 
+    def _can_route(self, device: Device) -> bool:
+        service = self.controller.bluetooth
+        return (
+            device == service.device
+            and device.connected
+            and self.controller.sound_state.can_play()
+            and not service.busy
+            and not service.shutdown_requested
+        )
+
     async def route_audio(self) -> None:
         service = self.controller.bluetooth
         audio = self.controller.config.site.audio
@@ -48,20 +59,10 @@ class BluetoothReceiver:
             self.controller.output_state.observe(None)
             await self.stop_audio()
             raise
-        if (
-            device is None
-            or not device.connected
-            or not self.controller.sound_state.can_play()
-            or service.busy
-            or service.shutdown_requested
-        ):
+        if device is None or not self._can_route(device):
             await self.stop_audio()
-            if device and self.controller.audio_muted:
+            if device and device == service.device and self.controller.audio_muted:
                 service.message = "Connected. Audio output is muted."
-            return
-        environment = pipewire_environment(audio)
-        if device != service.device or service.busy or service.shutdown_requested:
-            await self.stop_audio()
             return
         # Check node identity every poll: a phone may replace its source after pausing.
         # Only this paired address can be relinked; output fallback remains forbidden.
@@ -86,14 +87,8 @@ class BluetoothReceiver:
             service.message = "Connected. Ready to play audio."
             return
         await self.stop_audio()
-        if (
-            device != service.device
-            or not self.controller.sound_state.can_play()
-            or service.shutdown_requested
-            or service.busy
-        ):
+        if not self._can_route(device):
             return
-        self.source, self.source_id = name, source_id
         self.process = await asyncio.create_subprocess_exec(
             "pw-loopback",
             "--remote=pipewire-0",
@@ -103,10 +98,15 @@ class BluetoothReceiver:
             "--channel-map=FL,FR",
             "--capture-props={ node.dont-fallback=true node.dont-reconnect=true }",
             "--playback-props={ node.dont-fallback=true node.dont-reconnect=true stream.dont-remix=true }",
-            env=environment,
+            env=pipewire_environment(audio),
             stdout=asyncio.subprocess.DEVNULL,
             stderr=asyncio.subprocess.DEVNULL,
         )
+        # Shutdown may have already stopped audio while the child was starting.
+        if not self._can_route(device):
+            await self.stop_audio()
+            return
+        self.source, self.source_id = name, source_id
         service.message = "Connected. Starting audio routing…"
 
     async def run(self) -> None:
@@ -124,9 +124,9 @@ class BluetoothReceiver:
                 service.message = "Tap Connect device to pair." if not service.device else service.message
                 self.controller.changed()
                 while True:
-                    previous = service.snapshot()
                     async with service.lock:
                         await service.refresh()
+                    previous = service.snapshot()
                     try:
                         await self.route_audio()
                     except (OSError, TimeoutError, ValueError, subprocess.SubprocessError):
@@ -134,7 +134,10 @@ class BluetoothReceiver:
                         await self.stop_audio()
                         if self.graph:
                             await self.graph.stop()
+                        service.audio_failed = True
                         service.message = "Bluetooth audio unavailable. Check the USB output and audio service."
+                    else:
+                        service.audio_failed = False
                     if service.snapshot() != previous:
                         self.controller.changed()
                     await asyncio.sleep(0.5)

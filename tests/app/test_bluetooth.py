@@ -665,16 +665,299 @@ def test_forget_all_requires_an_authorized_maintenance_page():
     assert actions == ["bluetoothForgetAll"]
 
 
-def test_failed_saved_phone_connection_cannot_reserve_receiver_indefinitely():
+@pytest.mark.parametrize("pairing", [False, True])
+def test_failed_saved_phone_connection_cannot_reserve_receiver_indefinitely(pairing):
+    async def exercise():
+        service, backend = await ready() if pairing else (BluetoothService(lambda: None), Backend())
+        service.backend = backend
+        backend.items = [replace(PHONE, paired=True), replace(OTHER, paired=True)]
+        service.authorize(backend.items[0], service.pairing_id)
+        service.reservation.expires = time.monotonic() - 1
+        await service.refresh()
+        service.authorize(backend.items[1], service.pairing_id)
+        assert service.candidate.path == OTHER.path
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+def test_cancel_waiting_for_poll_does_not_disconnect_a_reconnected_phone():
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        service.authorize(phone, service.pairing_id)
+        backend.items = [phone]
+        async with service.lock:
+            assert service.action("bluetoothCancel")
+            await service.refresh()
+        await asyncio.gather(*service.tasks)
+        assert not service.action("bluetoothCancel")
+        assert service.device == phone
+        assert backend.events == []
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("when", ["before", "queued", "opening"])
+def test_saved_phone_can_authorize_audio_while_connect_prepares_the_radio(when):
     async def exercise():
         service = BluetoothService(lambda: None)
-        service.backend = Backend()
-        service.backend.items = [replace(PHONE, paired=True), replace(OTHER, paired=True)]
-        service.authorize(service.backend.items[0], None)
-        service.reserved_until = time.monotonic() - 1
+        backend = Backend()
+        service.backend = backend
+        phone = replace(PHONE, paired=True)
+        backend.items = [phone]
+        pairing = backend.pairing
+
+        async def open_radio(enabled):
+            await pairing(enabled)
+            if enabled:
+                with pytest.raises(PermissionError):
+                    service.authorize(OTHER, None)
+                service.authorize(phone, None)
+                with pytest.raises(PermissionError):
+                    service.authorize(replace(OTHER, paired=True), None)
+
+        backend.pairing = open_radio
+        if when == "before":
+            service.authorize(phone, None)
+        assert service.action("bluetoothConnect")
+        if when == "queued":
+            service.authorize(phone, None)
+        reservation = service.reservation
+        await asyncio.gather(*service.tasks)
+        backend.items = [replace(phone, connected=True)]
+        if when != "opening":
+            assert service.reservation is reservation
+        # A successful connection takes precedence over an expired reservation.
+        service.reservation.expires = time.monotonic() - 1
         await service.refresh()
-        service.authorize(service.backend.items[1], None)
-        assert service.candidate.path == OTHER.path
+        assert service.device == backend.items[0]
+        assert service.deadline is None
+        assert backend.events == []
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("end", ["cancel", "timeout", "audio", "outage"])
+def test_replacement_requires_fresh_audio_authorization(end):
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        backend.items = [phone]
+        service.authorize_pairing(phone, service.pairing_id)
+        await service.refresh()
+        assert service.device is None and service.deadline is not None
+        if end == "audio":
+            service.authorize(phone, service.pairing_id)
+            await service.refresh()
+            assert service.device == phone and service.deadline is None
+            assert backend.events == []
+        else:
+            if end == "outage":
+                service.can_play = lambda: True
+                service.can_connect = lambda: False
+            elif end == "timeout":
+                service.deadline = time.monotonic() - 1
+            else:
+                assert service.action("bluetoothCancel")
+                await asyncio.gather(*service.tasks)
+            await service.refresh()
+            assert service.device is None
+            assert backend.events == [("disconnect", phone.path)]
+            assert backend.items == [replace(phone, connected=False)]
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+@pytest.mark.parametrize("authorized", [False, True])
+def test_closing_window_only_keeps_authorized_saved_links(timeout, authorized):
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        backend.items = [phone]
+        await service.refresh()
+        assert service.device is None
+        if authorized:
+            service.authorize(phone, service.pairing_id)
+        if timeout:
+            service.deadline = time.monotonic() - 1
+        else:
+            assert service.action("bluetoothCancel")
+            await asyncio.gather(*service.tasks)
+        await service.refresh()
+        assert service.device == (phone if authorized else None)
+        assert backend.events == ([] if authorized else [("disconnect", phone.path)])
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("replacement", [False, True])
+@pytest.mark.parametrize("response", ["error", "still-connected"])
+def test_cancel_retries_failed_disconnect_before_selecting_saved_phone(replacement, response):
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        backend.items = [phone]
+        if replacement:
+            service.authorize_pairing(phone, service.pairing_id)
+        disconnect = backend.disconnect
+
+        async def fail_once(device):
+            backend.disconnect = disconnect
+            if response == "error":
+                raise OSError("busy")
+            # BlueZ acknowledged Disconnect but still reports the link as connected.
+
+        backend.disconnect = fail_once
+        assert service.action("bluetoothCancel")
+        await asyncio.gather(*service.tasks)
+        assert not service.can_action("bluetoothConnect")
+        other = replace(OTHER, paired=True, connected=True)
+        backend.items.append(other)
+        await service.refresh()
+        assert backend.events == [("disconnect", phone.path)]
+        assert service.device == other
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("closing", ["cancel", "timeout"])
+@pytest.mark.parametrize("initial", ["new-bond", "replacement", "absent-replacement"])
+def test_closing_window_rechecks_candidate_during_other_disconnect(closing, initial):
+    async def exercise():
+        service, backend = await ready()
+        other = replace(OTHER, paired=True, connected=True)
+        replacement = initial != "new-bond"
+        phone = replace(PHONE, paired=replacement, connected=not replacement)
+        bonded = replace(PHONE, paired=True, connected=True)
+        # For a replacement, the phone can become connected after its turn in the initial scan.
+        backend.items = [phone, other] if replacement else [other, phone]
+        if initial == "absent-replacement":
+            backend.items = [other]
+        service.authorize_pairing(phone, service.pairing_id)
+        disconnect = backend.disconnect
+
+        async def disconnect_and_finish_bond(device):
+            await disconnect(device)
+            if device.path == OTHER.path:
+                backend.items = [d for d in backend.items if d.path != PHONE.path] + [bonded]
+
+        backend.disconnect = disconnect_and_finish_bond
+        if closing == "cancel":
+            assert service.action("bluetoothCancel")
+            await asyncio.gather(*service.tasks)
+        else:
+            service.deadline = time.monotonic() - 1
+        await service.refresh()
+        assert not service.snapshot()["pairing"]
+        assert not backend.removed
+        assert replace(OTHER, paired=True) in backend.items
+        assert replace(PHONE, paired=True, connected=not replacement) in backend.items
+        assert service.device == (None if replacement else bonded)
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+def test_repair_during_other_disconnect_requires_fresh_audio_authorization():
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        backend.items = [phone, replace(OTHER, paired=True, connected=True)]
+        window = service.pairing_id
+        service.authorize(phone, window)
+        disconnect = backend.disconnect
+
+        async def disconnect_and_request_repair(device):
+            await disconnect(device)
+            if device.path == OTHER.path:
+                service.authorize_pairing(phone, window)
+
+        backend.disconnect = disconnect_and_request_repair
+        await service.refresh()
+        assert backend.events == [("disconnect", OTHER.path)]
+        assert service.device is None
+        assert service.snapshot()["pairing"]
+        service.authorize(phone, window)
+        await service.refresh()
+        assert service.device == phone
+        assert not service.snapshot()["pairing"]
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("active_remains", [True, False])
+def test_slow_disconnect_of_an_extra_phone_keeps_only_live_playback(active_remains):
+    async def exercise():
+        service, backend = await ready()
+        phone = replace(PHONE, paired=True, connected=True)
+        service.authorize(phone, service.pairing_id)
+        backend.items = [phone]
+        await service.refresh()
+        service.audio_ready = True
+        backend.items.append(replace(OTHER, paired=True, connected=True))
+        disconnect = backend.disconnect
+
+        async def slow_disconnect(device):
+            backend.events.append(("pending", device.path))
+            if not active_remains:
+                # Sound power is no longer confirmed. Existing playback can
+                # continue but a new connection is still disallowed.
+                service.can_play = lambda: True
+                service.can_connect = lambda: False
+                backend.items = [d for d in backend.items if d.path != PHONE.path]
+            backend.disconnect = disconnect
+
+        backend.disconnect = slow_disconnect
+        await service.refresh()
+        assert backend.events == [("pending", OTHER.path)]
+        if active_remains:
+            assert service.device == phone and service.audio_ready
+            await service.refresh()
+            assert backend.events[-1] == ("disconnect", OTHER.path)
+            assert service.device == phone and service.audio_ready
+        else:
+            assert not service.audio_ready
+            assert service.device is None
+        await service.stop()
+
+    asyncio.run(exercise())
+
+
+@pytest.mark.parametrize("closing", ["cancel", "timeout"])
+def test_late_replacement_needs_fresh_audio_but_other_saved_phones_are_free_to_connect(closing):
+    async def exercise():
+        service, backend = await ready()
+        saved = replace(PHONE, paired=True)
+        backend.items = [saved]
+        service.authorize_pairing(saved, service.pairing_id)
+        if closing == "cancel":
+            assert service.action("bluetoothCancel")
+            await asyncio.gather(*service.tasks)
+        else:
+            service.deadline = time.monotonic() - 1
+            await service.refresh()
+
+        late = replace(saved, connected=True)
+        other = replace(OTHER, paired=True, connected=True)
+        backend.items = [late, other]
+        await service.refresh()
+        assert service.device == other
+        assert backend.items == [saved, other]
+        backend.items = [late]
+        await service.refresh()
+        assert service.device is None and backend.items == [saved]
+        service.authorize(saved, None)
+        backend.items = [late]
+        await service.refresh()
+        assert service.device == late and not backend.removed
         await service.stop()
 
     asyncio.run(exercise())

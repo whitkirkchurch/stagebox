@@ -782,6 +782,8 @@ if [[ "$(inv audio_enabled)" == true ]]; then
 fi
 if [[ "$(inv bluetooth_enabled)" == true ]]; then
   check "Pi Bluetooth service active" remote "systemctl is-active --quiet bluetooth"
+  check "BlueZ asks Stagebox to authorize re-pairing" remote \
+    "python3 -c 'import configparser; c = configparser.ConfigParser(); c.read(\"/etc/bluetooth/main.conf\"); raise SystemExit(c.get(\"General\", \"JustWorksRepairing\", fallback=\"never\") != \"confirm\")'"
   check "desktop Bluetooth widget cannot show pairing dialogs" remote \
     "/usr/local/bin/stagebox-bluetooth-panel --check --config $(inv panel_config)"
   check "Pi advertises an A2DP sink with at most one connection" remote \

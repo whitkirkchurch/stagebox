@@ -48,6 +48,17 @@
   changed_when: (app_bluetooth_panel.stdout | from_json).changed
   when: app_bluetooth_enabled | bool
 
+- name: Ask the Stagebox agent to authorize Bluetooth re-pairing
+  community.general.ini_file:
+    path: /etc/bluetooth/main.conf
+    section: General
+    option: JustWorksRepairing
+    create: false
+    value: confirm
+    no_extra_spaces: true
+  when: app_bluetooth_enabled | bool
+  notify: Restart Pi Bluetooth service
+
 - name: Enable the Pi Bluetooth service
   ansible.builtin.systemd:
     name: bluetooth

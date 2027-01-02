@@ -433,16 +433,31 @@ h3.stagebox-section__title {
 .stagebox-bluetooth__status {
   font-size: 1.3rem;
 }
-.stagebox-bluetooth__pin {
-  font-size: 2.5rem;
-  letter-spacing: 0.15em;
-  font-weight: bold;
+.stagebox-pairing {
+  width: min(32rem, 92vw);
+  padding: 24px;
+  border: 1px solid var(--stagebox-control);
+  border-radius: 12px;
+  background: var(--stagebox-surface);
+  color: var(--stagebox-text);
+  text-align: center;
+  font-size: 1.3rem;
+  line-height: 1.35;
 }
-.stagebox-bluetooth__entry {
-  width: 100%;
-  padding: 16px;
-  margin-bottom: 12px;
-  font-size: 2rem;
+.stagebox-pairing::backdrop {
+  background: rgb(0 0 0 / 75%);
+}
+.stagebox-pairing p {
+  margin: 12px 0;
+}
+.stagebox-pairing strong {
+  color: var(--stagebox-accent);
+  font-size: 1.65rem;
+}
+.stagebox-bluetooth__countdown {
+  font-variant-numeric: tabular-nums;
+  color: var(--stagebox-text-muted);
+  font-size: 1.1rem;
 }
 
 .stagebox-sr-only {
